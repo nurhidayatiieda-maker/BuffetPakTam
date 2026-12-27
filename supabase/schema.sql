@@ -531,23 +531,23 @@ begin
     'seated', coalesce((select (seating->>(d->>'date'))::boolean from settings where id = 1), false));
 end $$;
 
--- Muat naik resit bayaran utama selepas tempahan dihantar
+-- Muat naik atau ganti resit selepas tempahan dihantar, selagi bayaran belum disahkan
 create or replace function public.app_upload_receipt(p_inv text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
-declare b app.bookings; d jsonb;
+declare b app.bookings; d jsonb; v_name text := left(coalesce(p->>'receiptName', ''), 120); v_add boolean;
 begin
   if not app.throttle('receipt', 20, interval '1 hour') then raise exception 'Terlalu banyak muat naik. Cuba lagi sebentar atau hantar resit melalui WhatsApp.'; end if;
   select * into b from bookings where invoice_no = upper(trim(p_inv)) and not deleted for update;
   if not found then raise exception 'Tempahan tidak ditemui.'; end if;
   d := b.data;
   if d->>'status' = 'Batal' then raise exception 'Tempahan ini telah dibatalkan.'; end if;
-  if d->>'payMethod' <> 'QR' then raise exception 'Tempahan ini dibayar secara tunai di kaunter.'; end if;
   -- Resit yang sudah disahkan tidak boleh diganti
-  if d->>'paymentStatus' = 'Dibayar' or (d->>'paymentStatus' <> 'Belum Bayar' and coalesce((d->>'addPaxReceiptStored')::boolean, false)) then
-    raise exception 'Resit tempahan ini sudah diterima. Hubungi Pak Tam jika perlu menggantikannya.';
-  end if;
-  if not app.put_receipt(b.invoice_no, 'utama', p->>'receiptName', p->>'receiptData') then raise exception 'Sila pilih fail resit.'; end if;
-  d := d || jsonb_build_object('mainReceiptName', left(coalesce(p->>'receiptName', ''), 120), 'mainReceiptStored', true, 'paymentStatus', 'Menunggu Semakan QR');
+  if d->>'paymentStatus' = 'Dibayar' then raise exception 'Bayaran tempahan ini sudah disahkan. Hubungi Pak Tam jika perlu menggantikan resit.'; end if;
+  -- Selepas tambah pax, resit yang sedang disemak ialah resit penambahan pax
+  v_add := d->>'paymentStatus' <> 'Belum Bayar' and coalesce((d->>'addPaxReceiptStored')::boolean, false);
+  if not app.put_receipt(b.invoice_no, case when v_add then 'tambah' else 'utama' end, v_name, p->>'receiptData') then raise exception 'Sila pilih fail resit.'; end if;
+  d := d || '{"paymentStatus":"Menunggu Semakan QR"}' || case when v_add then jsonb_build_object('addPaxReceiptName', v_name)
+    else jsonb_build_object('mainReceiptName', v_name, 'mainReceiptStored', true, 'payMethod', 'QR') end;
   update bookings set data = d, rev = nextval('app.rev_seq') where invoice_no = b.invoice_no;
   insert into notifications (data) values (jsonb_build_object('type', 'resit', 'invoiceNo', b.invoice_no, 'name', d->>'name', 'date', b.date, 'newPax', app.pax(d), 'at', app.iso_now()));
   return d - 'babyChairOff';

@@ -1259,7 +1259,7 @@
       color: var(--muted);
     }
     .rd-btn.active {
-      background: var(--brand);
+      background: var(--ok);
       color: #ffffff;
     }
 
@@ -1725,7 +1725,9 @@
     .noti-item strong, .noti-item > span:last-child { grid-column: 1 / -1; }
     .noti-time { color: var(--muted); font-size: 12px; }
     #pax-noti-list { max-height: 48vh; overflow-y: auto; }
-    .noti-prefs { margin-bottom: 16px; border-top: 1px solid var(--border); }
+    /* Staf hanya melihat tetapan noti pada peranti sendiri */
+    #admin-panel-setup.is-staf > :not(.card-title):not(#noti-section) { display: none !important; }
+    .noti-prefs > div:last-child { border-bottom: 0; }
     .noti-prefs > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
     .noti-prefs small { display: block; color: var(--muted); }
     .noti-prefs .btn { flex: none; }
@@ -2637,6 +2639,11 @@
       <div id="admin-panel-setup" class="card hidden">
         <h3 class="card-title">Tetapan</h3>
         <p class="muted panel-intro">Perubahan terus dipaparkan kepada pelanggan selepas disimpan.</p>
+        <div id="noti-section" class="setup-section">
+          <h4>Bunyi dan Noti Tempahan</h4>
+          <p class="muted" style="margin:0 0 4px;font-size:13px;">Untuk komputer atau telefon ini sahaja. Tidak perlu tekan Simpan.</p>
+          <div id="noti-prefs" class="noti-prefs"></div>
+        </div>
         <div id="setup-saved-msg" class="alert alert-ok hidden">Tetapan berjaya disimpan dan dikemaskini.</div>
         <form onsubmit="handleSaveSetup(event)">
           <!-- 1. PERNIAGAAN -->
@@ -2906,7 +2913,7 @@
     <h3 id="pax-noti-title">Notifikasi</h3>
     <p class="muted" style="margin-top:0;">Tempahan baharu, resit, dan perubahan pax atau tarikh.</p>
     <div id="pax-noti-list" style="margin-bottom:16px;"></div>
-    <div id="noti-prefs" class="noti-prefs"></div>
+
     <div class="actions-row" style="justify-content:flex-end;">
       <button type="button" class="btn btn-secondary" onclick="document.getElementById('pax-noti-modal').classList.add('hidden')">Tutup</button>
       <button type="button" class="btn btn-secondary" id="btn-noti-clear" onclick="clearReadNotifications()">Kosongkan yang Dibaca</button>
@@ -4325,18 +4332,34 @@
     if (!b) return;
     const d = getDayObj(b.date);
     const tot = b.paxAdult + b.paxChild + b.paxInfant;
-    const balance = b.paymentStatus === 'Dibayar' ? 0 : b.totalAmount;
+    const unpaid = b.paymentStatus === 'Belum Bayar' && b.status !== 'Batal';
+    const link = getTraceLink(b.invoiceNo);
+    const bank = [config.qrName, config.accountDetails].filter(Boolean);
     const msg = [
       `Assalamualaikum ${b.name},`,
       `Ini mesej daripada ${config.restaurantName} berkenaan tempahan Bufet Ramadan anda:`,
+      '',
       `No. Invois: ${b.invoiceNo}`,
       `Tarikh: ${d ? d.fullDayLabel : b.date}`,
       `Pax: ${tot} pax (${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)})`,
       `Lokasi Meja: ${b.tableNo || (b.floorPref === 'DEWAN' ? 'Dewan Izyan (D)' : 'Restoran (R)')}`,
       `Status Tempahan: ${b.status}`,
-      `Status Bayaran: ${b.paymentStatus}${balance > 0 ? ' (Baki: ' + formatRM(balance) + ')' : ''}`,
+      `Status Bayaran: ${b.paymentStatus}`,
+      ...(unpaid ? [
+        `*Baki Belum Bayar: ${formatRM(b.totalAmount)}*`,
+        '',
+        '*MAKLUMAT PEMBAYARAN:*',
+        ...(config.accountDetails ? bank : ['Sila balas mesej ini untuk mendapatkan maklumat akaun.']),
+        `Rujukan: ${b.invoiceNo}`,
+        link ? `Muat naik resit: ${link}` : 'Sila hantar resit melalui WhatsApp ini.'
+      ] : []),
+      '',
       `Sila balas mesej ini sekiranya ada sebarang pertanyaan. Terima kasih!`
     ].join('\n');
+    if (unpaid && !config.accountDetails) {
+      copyOrShareWhatsApp(msg, 'No. akaun bank belum diisi di Tetapan, jadi mesej ini tiada maklumat bank.', b.phone);
+      return;
+    }
     copyOrShareWhatsApp(msg, `Membuka WhatsApp kepada ${b.name} (${b.phone}).`, b.phone);
   }
 
@@ -4375,7 +4398,7 @@
   function sendBookingToPakTam(invNo) {
     const b = findBooking(invNo);
     if (!b) return;
-    const msg = `Assalamualaikum Pak Tam, saya ingin sahkan tempahan berikut:\n\n${buildInvoiceText(b)}`;
+    const msg = `Assalamualaikum Pak Tam, saya ingin sahkan tempahan berikut:\n\n${invoiceShareText(b)}`;
     copyOrShareWhatsApp(msg, 'Membuka WhatsApp. Tekan hantar untuk maklumkan Pak Tam.', config.waNumber);
   }
 
@@ -4655,6 +4678,7 @@
     });
     refreshAllAdminPanels();
     if (tab === 'users') loadUsers();
+    if (tab === 'setup') renderNotiPrefs();
   }
 
   function scrollToBooking() {
@@ -5121,7 +5145,7 @@
           <div><dt>Status</dt><dd>${escapeHtml(b.status)}</dd></div>
         </dl>
         <p class="thanks-next">${next}</p>
-        ${b.paymentStatus === 'Belum Bayar' ? receiptBoxHtml(b) : ''}
+        ${b.paymentStatus === 'Belum Bayar' && b.payMethod === 'QR' ? receiptBoxHtml(b) : ''}
         <div class="thanks-actions">
           ${autoReceived() ? '' : `<button type="button" class="btn btn-wa" onclick="sendBookingToPakTam('${inv}')">Hantar kepada Pak Tam</button>`}
           <button type="button" class="btn ${autoReceived() ? 'btn-primary' : 'btn-secondary'}" onclick="openReceiptModal('${inv}')">Lihat Invois</button>
@@ -5137,20 +5161,28 @@
   }
 
   function canUploadReceipt(b) {
-    return b.payMethod === 'QR' && b.status !== 'Batal' && autoReceived()
-      && (b.paymentStatus === 'Belum Bayar' || (b.paymentStatus === 'Menunggu Semakan QR' && !b.addPaxReceiptName));
+    return b.status !== 'Batal' && b.paymentStatus !== 'Dibayar' && autoReceived();
+  }
+
+  // Selepas tambah pax, resit yang sedang disemak ialah resit penambahan pax
+  function isAddPaxReceipt(b) {
+    return b.paymentStatus !== 'Belum Bayar' && !!b.addPaxReceiptName;
   }
 
   // Maklumat bayaran dengan No. Invois sebagai rujukan, dan muat naik resit selepas tempahan dihantar
   function receiptBoxHtml(b) {
-    if (b.payMethod !== 'QR' || b.status === 'Batal') return '';
+    if (b.status === 'Batal') return '';
     const inv = escapeHtml(b.invoiceNo);
-    const unpaid = b.paymentStatus === 'Belum Bayar';
-    if (!unpaid && !canUploadReceipt(b)) return '';
+    const unpaid = b.paymentStatus === 'Belum Bayar', paid = b.paymentStatus === 'Dibayar';
+    const current = isAddPaxReceipt(b) ? b.addPaxReceiptName : b.mainReceiptName;
+    const intro = paid ? 'Bayaran anda sudah disahkan, jadi resit tidak perlu dimuat naik lagi. Hubungi Pak Tam jika ada pembetulan.'
+      : !unpaid ? `Resit anda sedang disemak. Jika tersalah fail, muat naik resit yang betul di sini untuk menggantikannya.`
+      : b.payMethod === 'Cash' ? 'Anda memilih bayaran tunai di kaunter. Jika mahu membayar melalui QR atau pindahan bank, bayar dan muat naik resit di sini.'
+      : '<strong>Sila hantar bukti pembayaran kepada Pak Tam jika anda belum memuat naik resit.</strong>';
     return `
-      <div class="pay-box no-print">
-        <h4>${unpaid ? 'Bayaran dan bukti pembayaran' : 'Tukar resit bayaran'}</h4>
-        <p>${unpaid ? '<strong>Sila hantar bukti pembayaran kepada Pak Tam jika anda belum memuat naik resit.</strong>' : 'Resit anda sudah diterima. Jika tersalah fail, muat naik resit yang betul di sini.'}</p>
+      <div class="pay-box no-print" id="receipt-box">
+        <h4>${paid ? 'Resit Bayaran' : unpaid ? 'Muat Naik Resit Bayaran' : 'Kemaskini Resit Bayaran'}</h4>
+        <p>${intro}${current ? `<br><span class="muted">Resit semasa: ${escapeHtml(current)}</span>` : ''}</p>
         ${unpaid ? `<div class="pay-box-info">
           ${config.qrDataUrl ? `<img src="${escapeHtml(config.qrDataUrl)}" alt="Kod QR pembayaran">` : ''}
           <div>
@@ -5165,7 +5197,7 @@
           <label for="late-receipt-file" style="display:block;margin-bottom:6px;font-size:13px;font-weight:600;">Resit bayaran (gambar atau PDF)</label>
           <input type="file" id="late-receipt-file" accept="image/*,.pdf">
           <div id="late-receipt-msg" class="alert alert-danger hidden" role="alert" style="margin-top:10px;"></div>
-          <button type="submit" class="btn btn-primary btn-sm">Muat Naik Resit</button>
+          <button type="submit" class="btn btn-primary btn-sm">${unpaid ? 'Muat Naik Resit' : 'Kemaskini Resit'}</button>
           ${unpaid ? `<button type="button" class="btn btn-wa btn-sm" style="margin-top:12px;" onclick="sendBookingToPakTam('${inv}')">Hantar melalui WhatsApp</button>` : ''}
         </form>` : ''}
       </div>`;
@@ -5186,7 +5218,8 @@
         ownBookings.set(invNo, b);
         if (adminUserId) await dbRun(dbPull);
       } else {
-        Object.assign(b, { mainReceiptName: file.name, mainReceiptDataUrl: data, paymentStatus: 'Menunggu Semakan QR' });
+        Object.assign(b, isAddPaxReceipt(b) ? { addPaxReceiptName: file.name, addPaxReceiptDataUrl: data }
+          : { mainReceiptName: file.name, mainReceiptDataUrl: data, payMethod: 'QR' }, { paymentStatus: 'Menunggu Semakan QR' });
         paxNotifications.unshift({ id: Date.now(), type: 'resit', invoiceNo: invNo, name: b.name, date: b.date, newPax: b.paxAdult + b.paxChild + b.paxInfant, at: new Date().toISOString(), read: false });
         updatePaxNotiBadge();
         if (!saveState()) throw new Error('Resit gagal disimpan. Sila hantar melalui WhatsApp.');
@@ -5422,6 +5455,7 @@
 
         ${!inModal ? `
         <div class="no-print actions-row inv-actions">
+          ${canUploadReceipt(b) ? `<button type="button" class="btn btn-gold" onclick="document.getElementById('receipt-box').scrollIntoView({ behavior: 'smooth', block: 'center' })">${b.paymentStatus === 'Belum Bayar' ? 'Muat Naik Resit' : 'Kemaskini Resit'}</button>` : ''}
           <button type="button" class="btn ${autoReceived() ? 'btn-secondary' : 'btn-wa'}" onclick="sendBookingToPakTam('${inv}')">${autoReceived() ? 'WhatsApp Pak Tam' : 'Hantar kepada Pak Tam'}</button>
           <button type="button" class="btn btn-secondary" onclick="shareInvoiceWhatsApp('${inv}')">Simpan ke WhatsApp Saya</button>
           <button type="button" class="btn btn-primary" onclick="openReceiptModal('${inv}')">Simpan PDF</button>
@@ -5725,7 +5759,6 @@
             </button>
           `;
         }).join('');
-    renderNotiPrefs();
     document.getElementById('pax-noti-modal').classList.remove('hidden');
   }
 
@@ -5822,7 +5855,7 @@
     document.getElementById('admin-login-err').classList.add('hidden');
     document.getElementById('admin-login-card').classList.add('hidden');
     document.getElementById('admin-dashboard').classList.remove('hidden');
-    document.getElementById('atab-setup').classList.toggle('hidden', !owner);
+    document.getElementById('admin-panel-setup').classList.toggle('is-staf', !owner);
     document.getElementById('atab-users').classList.toggle('hidden', !owner);
     document.getElementById('test-mode-note').classList.toggle('hidden', DB.on);
     populateAdminDateSelects();
@@ -6433,13 +6466,15 @@
       ${['Belum Bayar', 'Menunggu Semakan QR', 'Dibayar'].map(s => `<option value="${s}" ${s === b.paymentStatus ? 'selected' : ''}>${payStatusLabel(s)}</option>`).join('')}</select>`;
   }
 
+  // Warna R / D ikut meja sebenar. Tiada meja, tiada warna.
   function floorSwitch(b) {
     const inv = escapeHtml(b.invoiceNo);
-    const cur = (b.tableNo && b.tableNo.includes('D')) || (!b.tableNo && b.floorPref === 'DEWAN') ? 'DEWAN' : 'RESTORAN';
-    return `<div class="rd-switch" title="Restoran (R) atau Dewan Izyan (D)">
-      <button type="button" class="rd-btn ${cur === 'RESTORAN' ? 'active' : ''}" aria-label="Restoran" onclick="switchCustomerFloor('${inv}','RESTORAN')">R</button>
-      <button type="button" class="rd-btn ${cur === 'DEWAN' ? 'active' : ''}" aria-label="Dewan" onclick="switchCustomerFloor('${inv}','DEWAN')">D</button>
-    </div>`;
+    const ids = parseBookingTables(b.tableNo);
+    const btn = (letter, floor, name) => {
+      const on = ids.some(id => id.startsWith(letter));
+      return `<button type="button" class="rd-btn ${on ? 'active' : ''}" aria-label="${name}" aria-pressed="${on}" onclick="switchCustomerFloor('${inv}','${floor}')">${letter}</button>`;
+    };
+    return `<div class="rd-switch" title="Tukar ke Restoran (R) atau Dewan Izyan (D) dan susun meja automatik">${btn('R', 'RESTORAN', 'Restoran')}${btn('D', 'DEWAN', 'Dewan')}</div>`;
   }
 
   const ICON = {
@@ -7028,7 +7063,6 @@
           </thead>
           <tbody>
             ${seatPageList.map(b => {
-              const curFloor = (b.tableNo && b.tableNo.includes('D')) ? 'DEWAN' : (b.floorPref === 'DEWAN' ? 'DEWAN' : 'RESTORAN');
               return `
               <tr>
                 <td>
@@ -7050,10 +7084,7 @@
                 </td>
                 <td class="num"><strong>${b.paxAdult + b.paxChild + b.paxInfant} pax</strong> <span class="muted">(${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)})</span></td>
                 <td>
-                  <div class="rd-switch" title="Tukar R / D dan susun meja automatik">
-                    <button type="button" class="rd-btn ${curFloor === 'RESTORAN' ? 'active' : ''}" onclick="switchCustomerFloor('${escapeHtml(b.invoiceNo)}','RESTORAN')">R</button>
-                    <button type="button" class="rd-btn ${curFloor === 'DEWAN' ? 'active' : ''}" onclick="switchCustomerFloor('${escapeHtml(b.invoiceNo)}','DEWAN')">D</button>
-                  </div>
+                  ${floorSwitch(b)}
                 </td>
                 <td>${b.tableNo ? `<span class="badge badge-ok">${escapeHtml(b.tableNo)}</span>` : '<span class="badge badge-warn">Belum ditetapkan</span>'}${seatShortage(b) > 0 ? `<br><span class="badge badge-danger">Kurang ${seatShortage(b)} tempat</span>` : ''}</td>
                 <td class="no-print">

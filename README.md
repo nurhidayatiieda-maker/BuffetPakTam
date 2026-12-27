@@ -73,7 +73,7 @@ Cipta repositori **Private**, kemudian muat naik isi folder ini. `README.md`, `p
 ## Pengguna
 
 - Staf menekan **Daftar pengguna** di halaman log masuk, dan pemilik meluluskannya di tab **Pengguna**. Pemilik juga boleh mendaftarkan staf terus di tab itu.
-- **Pemilik**: semua fungsi. **Staf**: semua kecuali Tetapan dan Pengguna.
+- **Pemilik**: semua fungsi. **Staf**: semua kecuali Pengguna. Di Tetapan, staf hanya melihat bahagian bunyi dan noti.
 - PIN salah berulang kali akan mengunci ID selama 15 minit.
 - Hanya pemilik boleh memadam tempahan. Rekod yang dipadam tidak boleh dikembalikan; gunakan status **Batal** jika rekod perlu disimpan.
 - Setiap pengguna mempunyai status notifikasi sendiri. Menandakan dibaca atau mengosongkan senarai tidak menjejaskan pengguna lain. Ikon perubahan pada tempahan kekal.
@@ -81,7 +81,7 @@ Cipta repositori **Private**, kemudian muat naik isi folder ini. `README.md`, `p
 ## Bunyi dan noti desktop
 
 - **Bunyi noti** berfungsi semasa panel admin terbuka, termasuk di tab belakang. Selepas halaman dimuat semula, tekan sekali di mana-mana pada skrin kerana pelayar menyekat bunyi sebelum itu.
-- **Noti desktop** berfungsi walaupun panel admin ditutup. Pada setiap komputer: log masuk, tekan loceng, **Hidupkan** pada Noti desktop, benarkan, kemudian tekan **Uji**.
+- **Noti desktop** berfungsi walaupun panel admin ditutup. Pada setiap komputer: log masuk, buka **Tetapan**, tekan **Hidupkan** pada Noti desktop, benarkan, kemudian tekan **Uji**.
 - Chrome atau Edge mesti masih berjalan di latar belakang. Di Chrome: **Settings > System > Continue running background apps when Google Chrome is closed**. Tetapan yang serupa ada di Edge. Jika komputer dimatikan, noti sampai apabila pelayar dibuka semula (dalam 24 jam).
 - Jika Uji menyatakan pg_net belum aktif, buka Supabase > **Database > Extensions** dan aktifkan `pg_net`, kemudian jalankan semula `schema.sql`.
 
