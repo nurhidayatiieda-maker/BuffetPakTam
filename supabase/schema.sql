@@ -70,6 +70,8 @@ insert into app.noti_reads (user_id, noti_id)
   select u.user_id, n.id from app.users u cross join app.notifications n where n.read on conflict do nothing;
 update app.notifications set read = false where read;
 
+alter table app.noti_reads add column if not exists cleared boolean not null default false;
+
 create table if not exists app.sessions (
   token_hash text primary key,
   user_id text not null references app.users on delete cascade,
@@ -82,6 +84,28 @@ create table if not exists app.hits (
   at timestamptz not null default now()
 );
 create index if not exists hits_lookup on app.hits (ip, kind, at);
+
+-- Noti desktop (Web Push) semasa sistem ditutup. Kunci dijana di sini dan tidak pernah keluar dari pangkalan data.
+create table if not exists app.push_key (
+  id int primary key default 1 check (id = 1),
+  priv bytea not null,
+  pub text not null,
+  tokens jsonb not null default '{}'
+);
+create table if not exists app.push_subs (
+  endpoint text primary key,
+  user_id text not null references app.users on delete cascade,
+  req bigint,
+  created_at timestamptz not null default now()
+);
+
+-- pg_net menghantar isyarat noti. Jika tidak tersedia, semua fungsi lain tetap berjalan.
+do $$
+begin
+  create extension if not exists pg_net with schema extensions;
+exception when others then
+  raise notice 'pg_net tidak tersedia, noti semasa sistem ditutup tidak aktif: %', sqlerrm;
+end $$;
 
 -- Tetapan asal. Selepas ini semuanya diubah di Admin > Tetapan.
 insert into app.settings (id, data) values (1, '{
@@ -249,6 +273,153 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Noti desktop: tandatangan VAPID (ES256, lengkung P-256) dan penghantaran
+-- ---------------------------------------------------------------------
+create or replace function app.b_num(p bytea) returns numeric
+language plpgsql immutable as $$
+declare v numeric := 0;
+begin
+  for i in 0..length(p) - 1 loop v := v * 256 + get_byte(p, i); end loop;
+  return v;
+end $$;
+
+create or replace function app.num_b(p numeric) returns bytea
+language plpgsql immutable as $$
+declare v numeric := p; o bytea := decode(repeat('00', 32), 'hex');
+begin
+  for i in reverse 31..0 loop
+    o := set_byte(o, i, mod(v, 256)::int);
+    v := div(v, 256);
+  end loop;
+  return o;
+end $$;
+
+create or replace function app.b64url(p bytea) returns text
+language sql immutable as $$ select translate(encode(p, 'base64'), '+/=' || chr(10), '-_') $$;
+
+create or replace function app.mod_inv(a numeric, m numeric) returns numeric
+language plpgsql immutable as $$
+declare r0 numeric := m; r1 numeric := mod(a, m); t0 numeric := 0; t1 numeric := 1; q numeric; x numeric;
+begin
+  while r1 <> 0 loop
+    q := div(r0, r1);
+    x := r0 - q * r1; r0 := r1; r1 := x;
+    x := t0 - q * t1; t0 := t1; t1 := x;
+  end loop;
+  return mod(mod(t0, m) + m, m);
+end $$;
+
+-- k x G pada P-256. Pulangkan {x, y}.
+create or replace function app.p256_mul(k bytea) returns numeric[]
+language plpgsql immutable as $$
+declare
+  p constant numeric := 115792089210356248762697446949407573530086143415290314195533631308867097853951;
+  gx constant numeric := 48439561293906451759052585252797914202762949526041747995844080717082404635286;
+  gy constant numeric := 36134250956749795798585127919587881956611106672985015071877198253568414405109;
+  x numeric := 0; y numeric := 1; z numeric := 0;
+  d numeric; g numeric; b numeric; a numeric; h numeric; r numeric; h2 numeric; h3 numeric; v numeric; nx numeric;
+begin
+  for i in 0..255 loop
+    if z <> 0 then
+      d := mod(z * z, p); g := mod(y * y, p); b := mod(x * g, p);
+      a := mod(3 * (x - d) * (x + d), p);
+      nx := mod(a * a - 8 * b, p);
+      z := mod((y + z) * (y + z) - g - d, p);
+      y := mod(a * (4 * b - nx) - 8 * g * g, p);
+      x := nx;
+    end if;
+    if (get_byte(k, i / 8) >> (7 - i % 8)) & 1 = 1 then
+      if z = 0 then
+        x := gx; y := gy; z := 1;
+      else
+        d := mod(z * z, p);
+        h := mod(gx * d - x, p); r := mod(gy * mod(d * z, p) - y, p);
+        h2 := mod(h * h, p); h3 := mod(h2 * h, p); v := mod(x * h2, p);
+        nx := mod(r * r - h3 - 2 * v, p);
+        y := mod(r * (v - nx) - y * h3, p);
+        z := mod(z * h, p);
+        x := nx;
+      end if;
+    end if;
+  end loop;
+  a := app.mod_inv(mod(z + p, p), p); d := mod(a * a, p);
+  return array[mod(mod(x * d, p) + p, p), mod(mod(y * mod(d * a, p), p) + p, p)];
+end $$;
+
+create or replace function app.es256(p_msg text, p_priv bytea) returns text
+language plpgsql set search_path = app, extensions, pg_temp as $$
+declare
+  n constant numeric := 115792089210356248762697446949407573529996955224135760342422259061068512044369;
+  e numeric := app.b_num(digest(p_msg, 'sha256')); k numeric; r numeric; s numeric;
+begin
+  loop
+    k := mod(app.b_num(gen_random_bytes(32)), n);
+    continue when k = 0;
+    r := mod((app.p256_mul(app.num_b(k)))[1], n);
+    continue when r = 0;
+    s := mod(app.mod_inv(k, n) * mod(e + r * app.b_num(p_priv), n), n);
+    exit when s <> 0;
+  end loop;
+  return app.b64url(app.num_b(r) || app.num_b(s));
+end $$;
+
+do $$
+declare v bytea; q numeric[];
+begin
+  if exists (select 1 from app.push_key) then return; end if;
+  v := app.num_b(mod(app.b_num(extensions.gen_random_bytes(32)), 115792089210356248762697446949407573529996955224135760342422259061068512044368) + 1);
+  q := app.p256_mul(v);
+  insert into app.push_key (priv, pub) values (v, app.b64url('\x04'::bytea || app.num_b(q[1]) || app.num_b(q[2])));
+end $$;
+
+-- Token untuk satu perkhidmatan push. Disimpan dan digunakan semula sehingga hampir tamat.
+create or replace function app.push_token(p_aud text) returns text
+language plpgsql set search_path = app, extensions, pg_temp as $$
+declare k app.push_key; v_now bigint := extract(epoch from now())::bigint; v text;
+begin
+  select * into k from push_key where id = 1;
+  if coalesce((k.tokens->p_aud->>'exp')::bigint, 0) > v_now + 3600 then return k.tokens->p_aud->>'t'; end if;
+  v := app.b64url(convert_to('{"typ":"JWT","alg":"ES256"}', 'UTF8')) || '.'
+    || app.b64url(convert_to(json_build_object('aud', p_aud, 'exp', v_now + 43200, 'sub', 'mailto:noreply@example.com')::text, 'UTF8'));
+  v := v || '.' || app.es256(v, k.priv);
+  update push_key set tokens = tokens || jsonb_build_object(p_aud, jsonb_build_object('t', v, 'exp', v_now + 43200)) where id = 1;
+  return v;
+end $$;
+
+-- Hantar isyarat kosong; tiada maklumat pelanggan dihantar kepada perkhidmatan push.
+create or replace function app.push_send(p_endpoint text default null) returns int
+language plpgsql set search_path = app, extensions, pg_temp as $$
+declare s record; v_req bigint; v_n int := 0;
+begin
+  if to_regclass('net._http_response') is null then return 0; end if;
+  execute 'delete from app.push_subs s using net._http_response r where r.id = s.req and r.status_code in (404, 410)';
+  for s in select x.endpoint, substring(x.endpoint from '^https://[^/]+') aud from push_subs x join users u using (user_id)
+    where u.status = 'aktif' and (p_endpoint is null or x.endpoint = p_endpoint) loop
+    execute 'select net.http_post(url := $1, body := null::jsonb, headers := $2, timeout_milliseconds := 8000)' into v_req
+      using s.endpoint, jsonb_build_object('TTL', '86400', 'Urgency', 'high', 'Content-Type', 'application/json',
+        'Authorization', 'vapid t=' || app.push_token(s.aud) || ', k=' || (select pub from push_key where id = 1));
+    update push_subs set req = v_req where endpoint = s.endpoint;
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end $$;
+
+-- Kegagalan noti tidak boleh menggagalkan tempahan
+create or replace function app.push_on_new() returns trigger
+language plpgsql set search_path = app, extensions, pg_temp as $$
+begin
+  begin
+    perform app.push_send();
+  exception when others then
+    raise warning 'Noti desktop gagal: %', sqlerrm;
+  end;
+  return null;
+end $$;
+drop trigger if exists push_on_new on app.notifications;
+create trigger push_on_new after insert on app.notifications
+  for each row when (new.data->>'type' = 'baru') execute function app.push_on_new();
+
+-- ---------------------------------------------------------------------
 -- Fungsi untuk pelanggan (tanpa log masuk)
 -- ---------------------------------------------------------------------
 
@@ -360,6 +531,28 @@ begin
     'seated', coalesce((select (seating->>(d->>'date'))::boolean from settings where id = 1), false));
 end $$;
 
+-- Muat naik resit bayaran utama selepas tempahan dihantar
+create or replace function public.app_upload_receipt(p_inv text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare b app.bookings; d jsonb;
+begin
+  if not app.throttle('receipt', 20, interval '1 hour') then raise exception 'Terlalu banyak muat naik. Cuba lagi sebentar atau hantar resit melalui WhatsApp.'; end if;
+  select * into b from bookings where invoice_no = upper(trim(p_inv)) and not deleted for update;
+  if not found then raise exception 'Tempahan tidak ditemui.'; end if;
+  d := b.data;
+  if d->>'status' = 'Batal' then raise exception 'Tempahan ini telah dibatalkan.'; end if;
+  if d->>'payMethod' <> 'QR' then raise exception 'Tempahan ini dibayar secara tunai di kaunter.'; end if;
+  -- Resit yang sudah disahkan tidak boleh diganti
+  if d->>'paymentStatus' = 'Dibayar' or (d->>'paymentStatus' <> 'Belum Bayar' and coalesce((d->>'addPaxReceiptStored')::boolean, false)) then
+    raise exception 'Resit tempahan ini sudah diterima. Hubungi Pak Tam jika perlu menggantikannya.';
+  end if;
+  if not app.put_receipt(b.invoice_no, 'utama', p->>'receiptName', p->>'receiptData') then raise exception 'Sila pilih fail resit.'; end if;
+  d := d || jsonb_build_object('mainReceiptName', left(coalesce(p->>'receiptName', ''), 120), 'mainReceiptStored', true, 'paymentStatus', 'Menunggu Semakan QR');
+  update bookings set data = d, rev = nextval('app.rev_seq') where invoice_no = b.invoice_no;
+  insert into notifications (data) values (jsonb_build_object('type', 'resit', 'invoiceNo', b.invoice_no, 'name', d->>'name', 'date', b.date, 'newPax', app.pax(d), 'at', app.iso_now()));
+  return d - 'babyChairOff';
+end $$;
+
 create or replace function public.app_add_pax(p_inv text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare
@@ -385,7 +578,8 @@ begin
   elsif v_add > 0 then
     raise exception 'Sila muat naik resit bayaran penambahan pax.';
   end if;
-  d := d || jsonb_build_object('paxAdult', v_a, 'paxChild', v_c, 'paxInfant', v_i, 'totalAmount', (d->>'totalAmount')::numeric + v_add);
+  d := d || jsonb_build_object('paxAdult', v_a, 'paxChild', v_c, 'paxInfant', v_i, 'totalAmount', (d->>'totalAmount')::numeric + v_add,
+    'paxChange', jsonb_build_object('from', v_old, 'to', v_new, 'at', app.iso_now()));
   if coalesce((d->>'babyChairOff')::boolean, false) is false then
     d := d || jsonb_build_object('babyChairs', least(2, v_i, app.chairs_left(b.date, b.invoice_no)));
   end if;
@@ -503,7 +697,8 @@ begin
       (select coalesce(jsonb_agg(n.data || jsonb_build_object('id', n.id, 'read',
           exists (select 1 from noti_reads r where r.user_id = u.user_id and r.noti_id = n.id)
           or coalesce((n.data->>'at')::timestamptz < u.created_at, false)) order by n.id desc), '[]') -- pengguna baharu tidak perlu membaca notifikasi lama
-       from (select * from notifications order by id desc limit 200) n) end,
+       from (select * from notifications x where not exists (select 1 from noti_reads c where c.user_id = u.user_id and c.noti_id = x.id and c.cleared)
+             order by id desc limit 200) n) end,
     'pendingUsers', case when u.role = 'pemilik' then (select count(*) from users where status = 'menunggu') else 0 end);
 end $$;
 
@@ -562,6 +757,16 @@ begin
     select u.user_id, id from notifications where id in (select (jsonb_array_elements_text(coalesce(p->'readIds', '[]')))::bigint)
     on conflict do nothing;
 
+  -- Kosongkan daripada senarai pengguna ini. Padam terus apabila semua pengguna aktif sudah mengosongkannya.
+  if jsonb_array_length(coalesce(p->'clearIds', '[]')) > 0 then
+    insert into noti_reads (user_id, noti_id, cleared)
+      select u.user_id, id, true from notifications where id in (select (jsonb_array_elements_text(p->'clearIds'))::bigint)
+      on conflict (user_id, noti_id) do update set cleared = true, rev = nextval('app.rev_seq');
+    delete from notifications n where id in (select (jsonb_array_elements_text(p->'clearIds'))::bigint)
+      and not exists (select 1 from users x where x.status = 'aktif'
+        and not exists (select 1 from noti_reads c where c.user_id = x.user_id and c.noti_id = n.id and c.cleared));
+  end if;
+
   return jsonb_build_object('saved', v_saved, 'conflicts', v_conf);
 end $$;
 
@@ -570,6 +775,30 @@ language plpgsql security definer set search_path = app, extensions, pg_temp as 
 begin
   perform app.who(p_token);
   return (select coalesce(jsonb_object_agg(kind, data), '{}') from receipts where invoice_no = p_inv);
+end $$;
+
+-- p_action: kunci | daftar | buang | uji | hasil
+create or replace function public.app_push(p_token text, p_action text, p_endpoint text default '') returns jsonb
+language plpgsql security definer set search_path = app, extensions, pg_temp as $$
+declare u app.users := app.who(p_token); v_status int; v_err text;
+begin
+  if p_action = 'kunci' then
+    return jsonb_build_object('key', (select pub from push_key where id = 1), 'ready', to_regclass('net._http_response') is not null);
+  elsif p_action = 'daftar' then
+    if length(p_endpoint) > 1000 or p_endpoint !~ '^https://(fcm\.googleapis\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com|web\.push\.apple\.com)/' then
+      raise exception 'Pelayar ini tidak disokong untuk noti desktop. Gunakan Chrome atau Edge.';
+    end if;
+    insert into push_subs (endpoint, user_id) values (p_endpoint, u.user_id) on conflict (endpoint) do update set user_id = excluded.user_id;
+  elsif p_action = 'buang' then
+    delete from push_subs where endpoint = p_endpoint;
+  elsif p_action = 'uji' then
+    if not app.throttle('push', 20, interval '10 minutes') then raise exception 'Terlalu banyak ujian. Cuba lagi sebentar.'; end if;
+    return jsonb_build_object('sent', app.push_send(p_endpoint));
+  elsif p_action = 'hasil' and to_regclass('net._http_response') is not null then
+    execute 'select r.status_code, r.error_msg from app.push_subs s join net._http_response r on r.id = s.req where s.endpoint = $1' into v_status, v_err using p_endpoint;
+    return jsonb_build_object('status', v_status, 'error', v_err);
+  end if;
+  return '{}';
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -583,6 +812,8 @@ alter table app.noti_reads enable row level security;
 alter table app.users enable row level security;
 alter table app.sessions enable row level security;
 alter table app.hits enable row level security;
+alter table app.push_key enable row level security;
+alter table app.push_subs enable row level security;
 revoke all on schema app from public, anon, authenticated;
 revoke all on all tables in schema app from public, anon, authenticated;
 revoke all on all functions in schema app from public, anon, authenticated;
@@ -591,7 +822,7 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.proname in ('app_public','app_book','app_trace','app_add_pax','app_login','app_logout','app_register','app_users','app_change_pin','app_load','app_save','app_receipts')
+    where n.nspname = 'public' and p.proname in ('app_public','app_book','app_trace','app_add_pax','app_login','app_logout','app_register','app_users','app_change_pin','app_load','app_save','app_receipts','app_upload_receipt','app_push')
   loop
     execute format('revoke all on function %s from public', f);
     execute format('grant execute on function %s to anon, authenticated', f);

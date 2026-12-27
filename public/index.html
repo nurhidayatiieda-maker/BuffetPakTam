@@ -1724,6 +1724,23 @@
     .noti-item .badge { justify-self: start; }
     .noti-item strong, .noti-item > span:last-child { grid-column: 1 / -1; }
     .noti-time { color: var(--muted); font-size: 12px; }
+    #pax-noti-list { max-height: 48vh; overflow-y: auto; }
+    .noti-prefs { margin-bottom: 16px; border-top: 1px solid var(--border); }
+    .noti-prefs > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .noti-prefs small { display: block; color: var(--muted); }
+    .noti-prefs .btn { flex: none; }
+
+    /* Bayaran dan muat naik resit selepas tempahan */
+    .pay-box { margin: 24px 0; padding: 20px; text-align: left; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; }
+    .pay-box h4 { margin: 0 0 6px; font-size: 16px; }
+    .thanks .pay-box p, .pay-box p { margin: 0 0 14px; max-width: none; }
+    .pay-box-info { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 16px; }
+    .pay-box-info img { width: 160px; height: 160px; object-fit: contain; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; }
+    .pay-box-info > div { flex: 1 1 200px; min-width: 0; }
+    .pay-box-info span { display: block; color: var(--muted); font-size: 13px; }
+    .pay-ref { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 10px; }
+    .pay-ref strong { font-size: 17px; }
+    .pay-box form .btn-primary { margin-top: 12px; }
 
     .file-row { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; }
     .field .file-row input[type="file"], .file-row input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -2368,7 +2385,7 @@
                 <div style="font-weight:700;" id="disp-qr-name">Restoran Tuuu…. Dia Pak Tam</div>
                 <div class="muted" id="disp-qr-note">Imbas DuitNow QR &amp; masukkan No. Invois sebagai rujukan selepas tempahan disahkan.</div>
                 <div style="margin-top:8px;">
-                  <label for="b-receipt-file" style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Muat Naik Resit Bayaran QR (Tidak Wajib)</label>
+                  <label for="b-receipt-file" style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Muat naik resit bayaran QR (tidak wajib sekarang, boleh dimuat naik selepas tempahan dihantar)</label>
                   <input type="file" id="b-receipt-file" accept="image/*,.pdf" style="font-size:12px;">
                 </div>
               </div>
@@ -2397,7 +2414,7 @@
       <button type="button" class="back-link" onclick="switchCustTab('info')">&larr; Kembali ke laman utama</button>
       <div class="card trace-card">
         <h3 class="card-title">Semak Tempahan</h3>
-        <p class="muted" style="margin-top:0;">Masukkan No. Invois anda (contoh: <code>INV-R27-0001</code>) untuk menyemak status, menyimpan invois atau menambah pax.</p>
+        <p class="muted" style="margin-top:0;">Masukkan No. Invois anda (contoh: <code>INV-R27-0001</code>) untuk menyemak status, memuat naik resit bayaran, menyimpan invois atau menambah pax.</p>
         <form onsubmit="handleTraceSearch(event)" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
           <input type="text" id="trace-inv-input" placeholder="Masukkan No. Invois (cth: INV-R27-...)" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;" required>
           <button type="button" class="btn btn-secondary btn-icon" title="Kosongkan Carian" onclick="document.getElementById('trace-inv-input').value=''; document.getElementById('trace-result').innerHTML='';">Kosongkan</button>
@@ -2887,10 +2904,12 @@
 <div id="pax-noti-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pax-noti-title">
   <div class="modal">
     <h3 id="pax-noti-title">Notifikasi</h3>
-    <p class="muted" style="margin-top:0;">Tempahan baharu dan perubahan pax daripada pelanggan.</p>
+    <p class="muted" style="margin-top:0;">Tempahan baharu, resit, dan perubahan pax atau tarikh.</p>
     <div id="pax-noti-list" style="margin-bottom:16px;"></div>
+    <div id="noti-prefs" class="noti-prefs"></div>
     <div class="actions-row" style="justify-content:flex-end;">
       <button type="button" class="btn btn-secondary" onclick="document.getElementById('pax-noti-modal').classList.add('hidden')">Tutup</button>
+      <button type="button" class="btn btn-secondary" id="btn-noti-clear" onclick="clearReadNotifications()">Kosongkan yang Dibaca</button>
       <button type="button" class="btn btn-primary" id="btn-noti-read" onclick="acknowledgePaxNotifications()">Tandakan Semua Dibaca</button>
     </div>
   </div>
@@ -3025,7 +3044,7 @@
     ],
     terms: [
       'Tempahan diterima sehingga hari berbuka, tertakluk kepada kekosongan.',
-      'Pembayaran QR hendaklah disertakan No. Invois sebagai rujukan transaksi.',
+      'Gunakan No. Invois sebagai rujukan pembayaran QR, atau nama anda jika bayaran dibuat sebelum tempahan dihantar.',
       'Jika terdapat tempahan menggunakan nama atau emel yang sama pada tarikh sama, status akan ditanda KIV bagi mengelakkan tempahan berganda.',
       'Sebarang perubahan bilangan pax tertakluk kepada baki kekosongan harian.',
       'Kerusi bayi terhad kepada 10 buah sehari untuk kedua-dua tingkat (Restoran & Dewan Izyan).'
@@ -3631,6 +3650,7 @@
       delete c.galleryImages;
       c.configVersion = 6;
     }
+    if (Array.isArray(c.terms)) c.terms = c.terms.map(t => t === 'Pembayaran QR hendaklah disertakan No. Invois sebagai rujukan transaksi.' ? 'Gunakan No. Invois sebagai rujukan pembayaran QR, atau nama anda jika bayaran dibuat sebelum tempahan dihantar.' : t);
     config = { ...config, ...c };
   }
 
@@ -3657,7 +3677,7 @@
       url, key, on: !!(url && key && !secret),
       token: '', rev: 0, base: new Map(), notis: new Map(), sentNotis: new Set(),
       cfgRev: 0, cfgJson: '', seatJson: '', days: {}, pendingUsers: 0,
-      dirty: false, busy: false, chain: Promise.resolve(), saveTimer: null, pollTimer: null, receipts: new Map()
+      clearIds: new Set(), dirty: false, busy: false, chain: Promise.resolve(), saveTimer: null, pollTimer: null, receipts: new Map()
     };
   })();
   const TOKEN_KEY = 'paktam_sesi';
@@ -3739,6 +3759,8 @@
     if (deletes.length) p.deletes = deletes;
     if (notis.length) p.notis = notis;
     if (readIds.length) p.readIds = readIds;
+    const clearIds = [...DB.clearIds];
+    if (clearIds.length) p.clearIds = clearIds;
     if (adminRole === 'pemilik' && cfgJson !== DB.cfgJson) {
       p.config = JSON.parse(cfgJson);
       delete p.config.adminPin;
@@ -3765,6 +3787,7 @@
     sent.forEach(x => { if (res.saved[x.inv]) DB.base.set(x.inv, { rev: res.saved[x.inv], json: x.json }); });
     deletes.forEach(k => DB.base.delete(k));
     readIds.forEach(id => DB.notis.set(id, true));
+    clearIds.forEach(id => DB.clearIds.delete(id));
     notis.forEach(n => DB.sentNotis.add(n.id));
     if (p.config) DB.cfgJson = cfgJson;
     if (p.seating) DB.seatJson = seatJson;
@@ -3823,7 +3846,7 @@
       const mine = `Admin (${adminUserId})`;
       const fresh = r.notifications.filter(n => !n.read && !DB.notis.has(n.id) && n.changedBy !== mine);
       const waiting = paxNotifications.filter(n => !DB.notis.has(n.id) && !DB.sentNotis.has(n.id));
-      paxNotifications = [...waiting, ...r.notifications];
+      paxNotifications = [...waiting, ...r.notifications.filter(n => !DB.clearIds.has(n.id))];
       DB.notis = new Map(r.notifications.map(n => [n.id, n.read]));
       if (!first && fresh.length > 0) announceNoti(fresh[0]);
       changed = true;
@@ -3840,7 +3863,127 @@
   }
 
   function announceNoti(n) {
-    showTopNoti(`${n.type === 'baru' ? 'Tempahan baharu' : 'Perubahan pax'}: ${n.name} (${n.newPax} pax)`);
+    showTopNoti(`${notiInfo(n).label}: ${n.name} (${n.newPax} pax)`);
+    playNotiSound();
+  }
+
+  // --- Bunyi noti (panel admin terbuka, termasuk tab di belakang) ---
+  const SOUND_KEY = 'paktam_bunyi';
+  let audioCtx = null;
+  function soundOn() { return localStorage.getItem(SOUND_KEY) !== 'off'; }
+
+  // Pelayar hanya membenarkan bunyi selepas pengguna menekan sesuatu pada halaman
+  function unlockSound() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx.state === 'running' ? Promise.resolve() : audioCtx.resume();
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  }
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+    if (!isCustomerOnly()) unlockSound().catch(() => {});
+  }, true));
+
+  function playNotiSound() {
+    if (!soundOn()) return;
+    const asked = Date.now();
+    unlockSound().then(() => {
+      if (Date.now() - asked > 3000) return; // jangan bunyikan noti lama
+      const t0 = audioCtx.currentTime;
+      [[0, 880], [0.18, 1174.7], [0.7, 880], [0.88, 1174.7]].forEach(([at, freq]) => {
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t0 + at);
+        gain.gain.exponentialRampToValueAtTime(0.5, t0 + at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.45);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t0 + at);
+        osc.stop(t0 + at + 0.5);
+      });
+    }).catch(() => {});
+  }
+
+  function toggleSound() {
+    localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on');
+    renderNotiPrefs();
+    playNotiSound();
+  }
+
+  // --- Noti desktop semasa sistem ditutup (Web Push, dalam talian sahaja) ---
+  const PUSH_OK = DB.on && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  let pushSub = null;
+
+  function pushApi(action, endpoint = '') {
+    return rpc('app_push', { p_token: DB.token, p_action: action, p_endpoint: endpoint });
+  }
+
+  async function initPush() {
+    if (!PUSH_OK) return;
+    try {
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      pushSub = await reg.pushManager.getSubscription();
+      if (pushSub) await pushApi('daftar', pushSub.endpoint);
+    } catch (e) {}
+    renderNotiPrefs();
+  }
+  if (PUSH_OK) navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data === 'tempahan' && adminUserId && !DB.dirty) dbRun(dbPull, true);
+  });
+
+  async function togglePush(btn) {
+    btn.disabled = true;
+    try {
+      if (pushSub) {
+        await pushApi('buang', pushSub.endpoint);
+        await pushSub.unsubscribe();
+        pushSub = null;
+        showTopNoti('Noti desktop dimatikan pada komputer ini.');
+      } else {
+        if (await Notification.requestPermission() !== 'granted') throw new Error('Noti disekat oleh pelayar. Benarkan Notifications untuk laman ini pada tetapan pelayar.');
+        const { key, ready } = await pushApi('kunci');
+        if (!ready) throw new Error('Sambungan pg_net belum aktif di Supabase. Aktifkan di Database > Extensions.');
+        await navigator.serviceWorker.register('/sw.js');
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        await pushApi('daftar', sub.endpoint);
+        pushSub = sub;
+        showTopNoti('Noti desktop dihidupkan pada komputer ini. Tekan Uji untuk mencubanya.');
+      }
+    } catch (err) {
+      showTopNoti(['NotAllowedError', 'AbortError'].includes(err.name) ? 'Pelayar tidak membenarkan noti desktop. Cuba Chrome atau Edge.' : err.message, 'warn');
+    }
+    renderNotiPrefs();
+  }
+
+  async function testPush(btn) {
+    btn.disabled = true;
+    try {
+      const { sent } = await pushApi('uji', pushSub.endpoint);
+      if (!sent) throw new Error('Noti tidak dihantar. Matikan dan hidupkan semula noti desktop.');
+      let r = {};
+      for (let i = 0; i < 5 && !r.status && !r.error; i++) {
+        await new Promise(ok => setTimeout(ok, 2000));
+        r = await pushApi('hasil', pushSub.endpoint);
+      }
+      if (r.status >= 200 && r.status < 300) showTopNoti('Noti ujian telah dihantar. Jika tidak muncul, semak tetapan Notifications Windows.');
+      else throw new Error(`Noti ujian gagal (${r.status || r.error || 'tiada jawapan'}).`);
+    } catch (err) {
+      showTopNoti(err.message, 'warn');
+    }
+    btn.disabled = false;
+  }
+
+  function renderNotiPrefs() {
+    const on = soundOn();
+    document.getElementById('noti-prefs').innerHTML = `
+      <div><span>Bunyi noti<small>Semasa panel admin terbuka, termasuk di tab belakang.</small></span>
+        <button type="button" class="btn btn-secondary btn-sm" aria-pressed="${on}" onclick="toggleSound()">${on ? 'Matikan' : 'Hidupkan'}</button></div>
+      <div><span>Noti desktop<small>${!DB.on ? 'Hanya berfungsi selepas sistem disambung ke Supabase.'
+        : !PUSH_OK ? 'Pelayar ini tidak menyokongnya. Gunakan Chrome atau Edge.'
+        : 'Berbunyi walaupun panel admin ditutup, selagi Chrome atau Edge berjalan di latar belakang.'}</small></span>
+        ${PUSH_OK ? `<span class="actions-compact">${pushSub ? '<button type="button" class="btn btn-secondary btn-sm" onclick="testPush(this)">Uji</button>' : ''}
+        <button type="button" class="btn ${pushSub ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="togglePush(this)">${pushSub ? 'Matikan' : 'Hidupkan'}</button></span>` : ''}</div>`;
   }
 
   window.addEventListener('beforeunload', (e) => {
@@ -4018,12 +4161,15 @@
     return /kerusi roda|wheelchair|sakit|oku|warga emas|bawah|ground/.test(n);
   }
 
+  // Ikon perubahan disimpan pada tempahan, jadi ia kekal walaupun notifikasi dikosongkan
   function renderPaxChangedIcon(invNo) {
-    const logs = paxNotifications.filter(n => n.invoiceNo === invNo && n.type !== 'baru');
-    if (logs.length === 0) return '';
-    const latest = logs[0];
-    const sign = latest.delta > 0 ? `+${latest.delta}` : `${latest.delta}`;
-    return `<span class="pax-changed-icon" title="Perubahan Pax: ${latest.oldPax} ➔ ${latest.newPax} pax (${escapeHtml(formatNotiTime(latest))})">&#128276; ${sign}p</span>`;
+    const b = findBooking(invNo) || {};
+    const log = paxNotifications.find(n => n.invoiceNo === invNo && !n.type);
+    const p = b.paxChange || (log && { from: log.oldPax, to: log.newPax, at: log.at });
+    const c = b.dateChange;
+    const day = iso => { const d = getDayObj(iso); return escapeHtml(d ? d.shortLabel : iso); };
+    return (p ? `<span class="pax-changed-icon" title="Perubahan pax: ${p.from} ➔ ${p.to} pax (${escapeHtml(formatNotiTime(p))})">&#128276; ${p.to > p.from ? '+' : ''}${p.to - p.from}p</span>` : '')
+      + (c ? `<span class="pax-changed-icon" title="Perubahan tarikh: ${day(c.from)} ➔ ${day(c.to)} (${escapeHtml(formatNotiTime(c))})">&#128197; ${day(c.from)} ➔ ${day(c.to)}</span>` : '');
   }
 
   function formatPaxBreakdown(a, c, inf) {
@@ -4570,7 +4716,7 @@
 
     document.getElementById('disp-qr-name').textContent = config.qrName;
     document.getElementById('disp-qr-note').textContent = (config.accountDetails || config.qrDataUrl)
-      ? `${config.accountDetails ? config.accountDetails + ' — ' : ''}${config.qrDataUrl ? 'Imbas QR & masukkan' : 'Masukkan'} No. Invois sebagai rujukan.`
+      ? `${config.accountDetails ? config.accountDetails + '. ' : ''}Anda boleh bayar sekarang atau selepas tempahan dihantar. No. Invois hanya dipaparkan selepas tempahan dihantar, jadi jika bayar sekarang, gunakan nama anda sebagai rujukan.`
       : 'Maklumat pembayaran akan diberikan oleh Pak Tam melalui WhatsApp selepas tempahan disemak.';
 
     const qrBox = document.getElementById('qr-preview-box');
@@ -4958,7 +5104,7 @@
     const next = b.status === 'KIV'
       ? 'Kami menerima tempahan lain dengan maklumat yang sama pada tarikh ini. Pak Tam akan menghubungi anda untuk pengesahan.'
       : b.payMethod === 'Cash' ? 'Pak Tam akan menyemak tempahan anda. Bayaran dibuat secara tunai di kaunter.'
-      : b.paymentStatus === 'Belum Bayar' ? 'Sila buat bayaran dengan No. Invois sebagai rujukan, kemudian hantar resit kepada Pak Tam melalui WhatsApp.'
+      : b.paymentStatus === 'Belum Bayar' ? 'Pak Tam akan mengesahkan tempahan anda selepas bukti pembayaran diterima.'
       : 'Pak Tam akan menyemak resit bayaran dan mengesahkan tempahan anda.';
     document.getElementById('cust-panel-thanks').innerHTML = `
       <div class="thanks">
@@ -4975,41 +5121,125 @@
           <div><dt>Status</dt><dd>${escapeHtml(b.status)}</dd></div>
         </dl>
         <p class="thanks-next">${next}</p>
+        ${b.paymentStatus === 'Belum Bayar' ? receiptBoxHtml(b) : ''}
         <div class="thanks-actions">
           ${autoReceived() ? '' : `<button type="button" class="btn btn-wa" onclick="sendBookingToPakTam('${inv}')">Hantar kepada Pak Tam</button>`}
           <button type="button" class="btn ${autoReceived() ? 'btn-primary' : 'btn-secondary'}" onclick="openReceiptModal('${inv}')">Lihat Invois</button>
           ${autoReceived() ? `<button type="button" class="btn btn-secondary" onclick="sendBookingToPakTam('${inv}')">WhatsApp Pak Tam</button>` : ''}
         </div>
-        <p class="muted">Simpan No. Invois anda. Ia diperlukan untuk <strong>Semak Tempahan</strong> atau menambah pax.</p>
+        <p class="muted">Simpan No. Invois anda. Ia diperlukan untuk <strong>Semak Tempahan</strong>, memuat naik resit atau menambah pax.</p>
         <button type="button" class="back-link" onclick="switchCustTab('info')">&larr; Kembali ke laman utama</button>
       </div>`;
+    enhanceFileInputs(document.getElementById('cust-panel-thanks'));
     document.getElementById('booking-section').classList.add('hidden');
     switchCustTab('thanks');
     document.querySelector('#cust-panel-thanks h2').focus({ preventScroll: true });
+  }
+
+  function canUploadReceipt(b) {
+    return b.payMethod === 'QR' && b.status !== 'Batal' && autoReceived()
+      && (b.paymentStatus === 'Belum Bayar' || (b.paymentStatus === 'Menunggu Semakan QR' && !b.addPaxReceiptName));
+  }
+
+  // Maklumat bayaran dengan No. Invois sebagai rujukan, dan muat naik resit selepas tempahan dihantar
+  function receiptBoxHtml(b) {
+    if (b.payMethod !== 'QR' || b.status === 'Batal') return '';
+    const inv = escapeHtml(b.invoiceNo);
+    const unpaid = b.paymentStatus === 'Belum Bayar';
+    if (!unpaid && !canUploadReceipt(b)) return '';
+    return `
+      <div class="pay-box no-print">
+        <h4>${unpaid ? 'Bayaran dan bukti pembayaran' : 'Tukar resit bayaran'}</h4>
+        <p>${unpaid ? '<strong>Sila hantar bukti pembayaran kepada Pak Tam jika anda belum memuat naik resit.</strong>' : 'Resit anda sudah diterima. Jika tersalah fail, muat naik resit yang betul di sini.'}</p>
+        ${unpaid ? `<div class="pay-box-info">
+          ${config.qrDataUrl ? `<img src="${escapeHtml(config.qrDataUrl)}" alt="Kod QR pembayaran">` : ''}
+          <div>
+            <span>Rujukan bayaran</span>
+            <div class="pay-ref"><strong>${inv}</strong><button type="button" class="btn btn-secondary btn-xs" onclick="copyText('${inv}', this)">Salin</button></div>
+            <span>Jumlah</span>
+            <strong>${formatRM(b.totalAmount)}</strong>
+            <span style="margin-top:10px;">${config.accountDetails || config.qrDataUrl ? escapeHtml([config.qrName, config.accountDetails].filter(Boolean).join(', ')) : 'Maklumat pembayaran akan diberikan oleh Pak Tam melalui WhatsApp.'}</span>
+          </div>
+        </div>` : ''}
+        ${canUploadReceipt(b) ? `<form onsubmit="uploadReceipt(event, '${inv}')">
+          <label for="late-receipt-file" style="display:block;margin-bottom:6px;font-size:13px;font-weight:600;">Resit bayaran (gambar atau PDF)</label>
+          <input type="file" id="late-receipt-file" accept="image/*,.pdf">
+          <div id="late-receipt-msg" class="alert alert-danger hidden" role="alert" style="margin-top:10px;"></div>
+          <button type="submit" class="btn btn-primary btn-sm">Muat Naik Resit</button>
+          ${unpaid ? `<button type="button" class="btn btn-wa btn-sm" style="margin-top:12px;" onclick="sendBookingToPakTam('${inv}')">Hantar melalui WhatsApp</button>` : ''}
+        </form>` : ''}
+      </div>`;
+  }
+
+  async function uploadReceipt(e, invNo) {
+    e.preventDefault();
+    const btn = e.target.querySelector('[type="submit"]'), msg = document.getElementById('late-receipt-msg');
+    const file = document.getElementById('late-receipt-file').files[0];
+    msg.classList.add('hidden');
+    btn.disabled = true;
+    let b = findBooking(invNo);
+    try {
+      if (!file) throw new Error('Sila pilih fail resit dahulu.');
+      const data = await readReceipt(file);
+      if (DB.on) {
+        b = await rpc('app_upload_receipt', { p_inv: invNo, p: { receiptName: file.name, receiptData: data } });
+        ownBookings.set(invNo, b);
+        if (adminUserId) await dbRun(dbPull);
+      } else {
+        Object.assign(b, { mainReceiptName: file.name, mainReceiptDataUrl: data, paymentStatus: 'Menunggu Semakan QR' });
+        paxNotifications.unshift({ id: Date.now(), type: 'resit', invoiceNo: invNo, name: b.name, date: b.date, newPax: b.paxAdult + b.paxChild + b.paxInfant, at: new Date().toISOString(), read: false });
+        updatePaxNotiBadge();
+        if (!saveState()) throw new Error('Resit gagal disimpan. Sila hantar melalui WhatsApp.');
+      }
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.classList.remove('hidden');
+      btn.disabled = false;
+      return;
+    }
+    if (document.getElementById('cust-panel-thanks').classList.contains('hidden')) {
+      document.getElementById('trace-inv-input').value = invNo;
+      handleTraceSearch({ preventDefault() {} });
+    } else showNewInvoice(b);
+    showTopNoti('Resit berjaya dimuat naik. Pak Tam akan menyemaknya.');
+  }
+
+  function copyText(text, btn) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Disalin!';
+      setTimeout(() => { btn.textContent = 'Salin'; }, 1500);
+    }).catch(() => {});
   }
 
   function payLabel(m) {
     return m === 'Cash' ? 'Tunai' : m;
   }
 
+  // Mesej WhatsApp: *tebal* dan _condong_
   function buildInvoiceText(b) {
     const d = getDayObj(b.date);
+    const line = (label, v) => v ? `${label}: ${v}` : null;
     return [
-      `SALINAN INVOIS TEMPAHAN BUFET RAMADAN 2027`,
-      `Restoran: ${config.restaurantName}`,
-      `No. Invois: ${b.invoiceNo}`,
-      `Status: ${b.status}`,
-      `Tarikh: ${d ? d.label : b.date} (${d ? d.ramadanDay + ' Ramadan' : ''})`,
-      `Nama: ${b.name}`,
-      `Telefon: ${b.phone}`,
-      b.email ? `Emel: ${b.email}` : '',
-      `Pakej: ${b.packageName || 'Biasa'}`,
-      `Pax: ${b.paxAdult} Dewasa, ${b.paxChild} Kanak-kanak, ${b.paxInfant} Bayi`,
-      b.babyChairs > 0 ? `Kerusi Bayi: ${b.babyChairs}` : '',
-      b.reqGround ? 'Mohon Tingkat Bawah (Warga Emas / Kerusi Roda)' : '',
-      b.notes ? `Nota: ${b.notes}` : '',
-      `Jumlah Bayaran: ${formatRM(b.totalAmount)} (${b.payMethod === 'Cash' ? 'Tunai' : b.payMethod} - ${b.paymentStatus})`
-    ].filter(Boolean).join('\n');
+      '*SALINAN INVOIS TEMPAHAN BUFET RAMADAN 2027*',
+      '',
+      config.restaurantName,
+      line('No. Invois', b.invoiceNo),
+      line('Status', b.status),
+      '',
+      '*BUTIRAN TEMPAHAN:*',
+      line('Tarikh', d ? d.fullMonthLabel : b.date),
+      line('Nama', b.name),
+      line('Telefon', b.phone),
+      line('Emel', b.email),
+      line('Pakej', b.packageName || 'Biasa'),
+      line('Pax', [[b.paxAdult, 'Dewasa'], [b.paxChild, 'Kanak-kanak'], [b.paxInfant, 'Bayi']].filter(x => x[0] > 0).map(x => x.join(' ')).join(', ')),
+      line('Kerusi Bayi', b.babyChairs > 0 ? b.babyChairs : ''),
+      b.reqGround ? 'Mohon Tingkat Bawah (Warga Emas / Kerusi Roda)' : null,
+      line('Nota', b.notes),
+      '',
+      `*_Jumlah Bayaran: ${formatRM(b.totalAmount)} (${payLabel(b.payMethod)} - ${b.paymentStatus})_*`
+    ].filter(x => x !== null).join('\n');
   }
 
   function statusBadgeClass(status) {
@@ -5253,6 +5483,7 @@
     const canEdit = b.status !== 'Batal' && !isDateClosed(b.date);
     wrap.innerHTML = `
       ${renderInvoiceCard(b)}
+      ${receiptBoxHtml(b)}
       ${canEdit ? `
       <div class="card" style="margin-top:20px;margin-bottom:0;background:var(--surface-alt);">
         <h4 style="margin:0 0 6px;">Tambah Kuantiti Pax (${escapeHtml(b.invoiceNo)})</h4>
@@ -5367,6 +5598,7 @@
         b.paxChild = nc;
         b.paxInfant = ni;
         b.totalAmount = b.totalAmount + addPrice;
+        b.paxChange = { from: oldTotal, to: newTotal, at: new Date().toISOString() };
         if (addPrice > 0) {
           b.addPaxAmount = (b.addPaxAmount || 0) + addPrice;
           // Bayaran tambahan belum disemak, jadi jangan kira sebagai sudah dibayar
@@ -5425,8 +5657,22 @@
     wrap.scrollIntoView({ behavior: 'smooth' });
   }
 
+  // Notifikasi yang belum dikosongkan oleh pengguna ini
+  function myNotis() {
+    return paxNotifications.filter(n => !(n.clearedBy || []).includes(adminUserId));
+  }
+
+  function notiInfo(n) {
+    const day = iso => { const d = getDayObj(iso); return d ? d.fullDayLabel : iso; };
+    const by = n.changedBy || 'Pelanggan';
+    if (n.type === 'baru') return { label: 'Tempahan Baharu', icon: '&#127869;', cls: 'badge-ok', text: `${n.newPax} pax untuk ${day(n.date)}` };
+    if (n.type === 'resit') return { label: 'Resit Diterima', icon: '&#128206;', cls: 'badge-ok', text: `Resit bayaran dimuat naik untuk ${day(n.date)}` };
+    if (n.type === 'tarikh') return { label: 'Perubahan Tarikh', icon: '&#128197;', cls: 'badge-warn', text: `${day(n.oldDate)} kepada ${day(n.date)} (${n.newPax} pax), oleh ${by}` };
+    return { label: 'Perubahan Pax', icon: '&#128276;', cls: 'badge-warn', text: `${n.oldPax} pax kepada ${n.newPax} pax (${n.delta > 0 ? '+' : ''}${n.delta}) untuk ${day(n.date)}, oleh ${by}` };
+  }
+
   function updatePaxNotiBadge() {
-    const unread = paxNotifications.filter(n => !isNotiRead(n)).length;
+    const unread = myNotis().filter(n => !isNotiRead(n)).length;
     document.getElementById('btn-noti').classList.toggle('hidden', !adminUserId);
     document.getElementById('btn-noti').setAttribute('aria-label', unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi');
     const cnt = document.getElementById('noti-count');
@@ -5457,41 +5703,54 @@
 
   function checkAndShowPaxNotifications() {
     updatePaxNotiBadge();
-    const unread = paxNotifications.filter(n => !isNotiRead(n));
-    if (unread.length > 0) {
-      openPaxNotiModal();
-    }
+    if (myNotis().some(n => !isNotiRead(n))) openPaxNotiModal();
   }
 
   function openPaxNotiModal() {
-    const unread = paxNotifications.filter(n => !isNotiRead(n));
-    const list = [...unread, ...paxNotifications.filter(isNotiRead).slice(0, 20)];
+    const all = myNotis();
+    const unread = all.filter(n => !isNotiRead(n)), read = all.filter(isNotiRead);
+    const list = [...unread, ...read.slice(0, 20)];
     document.getElementById('btn-noti-read').classList.toggle('hidden', unread.length === 0);
+    document.getElementById('btn-noti-clear').classList.toggle('hidden', read.length === 0);
     document.getElementById('pax-noti-list').innerHTML = list.length === 0
       ? `<div class="empty-state" style="padding:16px;">Tiada notifikasi.</div>`
       : list.map(n => {
-          const d = getDayObj(n.date);
-          const isNew = n.type === 'baru';
-          const sign = n.delta > 0 ? `+${n.delta}` : `${n.delta}`;
+          const i = notiInfo(n);
           return `
             <button type="button" class="noti-item ${isNotiRead(n) ? 'read' : ''}" onclick="openBookingFromNoti('${escapeHtml(n.id)}')">
-              <span class="badge ${isNew ? 'badge-ok' : 'badge-warn'}">${isNew ? 'Tempahan Baharu' : 'Perubahan Pax'}</span>
+              <span class="badge ${i.cls}">${i.icon} ${i.label}</span>
               <span class="noti-time">${escapeHtml(formatNotiTime(n))}</span>
               <strong>${escapeHtml(n.name)} &bull; ${escapeHtml(n.invoiceNo)}</strong>
-              <span>${isNew
-                ? `${n.newPax} pax untuk ${d ? escapeHtml(d.fullDayLabel) : escapeHtml(n.date)}`
-                : `${n.oldPax} pax kepada ${n.newPax} pax (${sign}) untuk ${d ? escapeHtml(d.fullDayLabel) : escapeHtml(n.date)}, oleh ${escapeHtml(n.changedBy || 'Pelanggan')}`}</span>
+              <span>${escapeHtml(i.text)}</span>
             </button>
           `;
         }).join('');
+    renderNotiPrefs();
     document.getElementById('pax-noti-modal').classList.remove('hidden');
+  }
+
+  // Kosongkan daripada senarai pengguna ini sahaja. Tempahan dan ikon perubahan tidak terjejas.
+  function clearReadNotifications() {
+    const gone = new Set(myNotis().filter(n => isNotiRead(n) && (!DB.on || DB.notis.has(n.id))));
+    if (DB.on) {
+      gone.forEach(n => DB.clearIds.add(n.id));
+      paxNotifications = paxNotifications.filter(n => !gone.has(n));
+    } else {
+      gone.forEach(n => { n.clearedBy = [...(n.clearedBy || []), adminUserId]; });
+      const users = localUsers().filter(u => u.status === 'aktif');
+      paxNotifications = paxNotifications.filter(n => !users.every(u => (n.clearedBy || []).includes(u.id)));
+    }
+    saveState();
+    updatePaxNotiBadge();
+    openPaxNotiModal();
+    showTopNoti(`${gone.size} notifikasi dikosongkan daripada senarai anda.`);
   }
 
   function acknowledgePaxNotifications() {
     paxNotifications.forEach(setNotiRead);
     saveState();
     updatePaxNotiBadge();
-    document.getElementById('pax-noti-modal').classList.add('hidden');
+    openPaxNotiModal();
     showTopNoti('Semua notifikasi ditandakan sebagai dibaca untuk anda.');
   }
 
@@ -5537,6 +5796,7 @@
     DB.rev = 0;
     DB.base.clear();
     DB.notis.clear();
+    DB.clearIds.clear();
     DB.receipts.clear();
     paxNotifications = [];
     try {
@@ -5551,6 +5811,7 @@
     clearInterval(DB.pollTimer);
     DB.pollTimer = setInterval(() => { if (!DB.dirty && !DB.busy) dbRun(dbPull, true); }, 15000);
     showDashboard();
+    initPush();
   }
 
   function showDashboard() {
@@ -5787,18 +6048,19 @@
 
   function populateAdminDateSelects() {
     const note = { luar: ', luar tarikh operasi', kedai: ', kedai tutup', dewan: ', dewan tutup', buka: '' };
-    const opts = RAMADAN_DAYS.map(d => {
-      const used = getBookedPaxForDate(d.iso);
-      return `<option value="${d.iso}">${d.label} (Jumlah: ${used} pax${note[dayState(d.iso)]})</option>`;
-    }).join('');
+    const text = new Map(RAMADAN_DAYS.map(d => [d.iso, `${d.label} (Jumlah: ${getBookedPaxForDate(d.iso)} pax${note[dayState(d.iso)]})`]));
     ['f-date', 'daily-date-select', 'seating-date-select'].forEach(id => {
-      const sel = document.getElementById(id), prev = sel.value;
-      sel.innerHTML = (id === 'f-date' ? `<option value="ALL">Semua Tarikh</option>` : '') + opts;
-      if (prev) sel.value = prev;
+      const sel = document.getElementById(id);
+      if (!sel.querySelector('option[value^="2027"]')) {
+        sel.innerHTML = (id === 'f-date' ? `<option value="ALL">Semua Tarikh</option>` : '') + [...text.keys()].map(iso => `<option value="${iso}"></option>`).join('');
+      }
+      // Tukar teks sahaja supaya senarai yang sedang dibuka tidak tertutup
+      [...sel.options].forEach(o => { if (text.has(o.value) && o.textContent !== text.get(o.value)) o.textContent = text.get(o.value); });
     });
   }
 
   function refreshAllAdminPanels() {
+    populateAdminDateSelects(); // jumlah pax setiap tarikh, termasuk tarikh yang tidak dipilih
     renderAdminBookings();
     renderDailyList();
     renderSeatingPlan();
@@ -6080,6 +6342,7 @@
       }
     }
 
+    const oldDate = b.date;
     if (b.date !== newDate || newStatus === 'Batal') {
       b.babyChairs = 0;
       b.tableNo = '';
@@ -6100,28 +6363,33 @@
     b.paymentStatus = document.getElementById('eb-paystatus').value;
     b.familyGroup = document.getElementById('eb-family').value.trim();
 
+    const at = new Date().toISOString();
+    const record = (change) => paxNotifications.unshift({
+      id: Date.now() + (change.type ? 1 : 0),
+      invoiceNo: b.invoiceNo,
+      name: b.name,
+      date: b.date,
+      newPax: tot,
+      changedBy: adminUserId ? `Admin (${adminUserId})` : 'Admin',
+      at,
+      ...change,
+      ...(DB.on ? { read: true } : { readBy: [adminUserId] }) // sudah diketahui oleh pengguna yang mengubahnya
+    });
     if (tot !== oldTotal) {
-      paxNotifications.unshift({
-        id: Date.now(),
-        invoiceNo: b.invoiceNo,
-        name: b.name,
-        date: b.date,
-        oldPax: oldTotal,
-        newPax: tot,
-        delta: tot - oldTotal,
-        changedBy: adminUserId ? `Admin (${adminUserId})` : 'Admin',
-        at: new Date().toISOString(),
-        changedAt: new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }),
-        ...(DB.on ? { read: true } : { readBy: [adminUserId] }) // sudah diketahui oleh pengguna yang mengubahnya
-      });
-      updatePaxNotiBadge();
+      record({ oldPax: oldTotal, delta: tot - oldTotal });
+      b.paxChange = { from: oldTotal, to: tot, at };
     }
+    if (newDate !== oldDate) {
+      record({ type: 'tarikh', oldDate });
+      b.dateChange = { from: oldDate, to: newDate, at };
+    }
+    updatePaxNotiBadge();
 
     saveState();
     closeEditBookingModal();
     renderCalendar();
     refreshAllAdminPanels();
-    showTopNoti(`Maklumat tempahan ${invNo} berjaya dikemaskini.${tot !== oldTotal ? ' Notifikasi perubahan pax direkodkan.' : ''}`);
+    showTopNoti(`Maklumat tempahan ${invNo} berjaya dikemaskini.${tot !== oldTotal || newDate !== oldDate ? ' Notifikasi perubahan direkodkan.' : ''}`);
   }
 
   let pendingStatusChange = null;
@@ -7885,6 +8153,8 @@
       try {
         await openAdmin(saved.token);
         checkAndShowPaxNotifications();
+        unlockSound().catch(() => {});
+        if (soundOn() && audioCtx && audioCtx.state !== 'running') showTopNoti('Tekan di mana-mana pada skrin sekali untuk menghidupkan bunyi noti.', 'warn');
         return;
       } catch (err) {
         if (err.message === 'SESI_TAMAT') sessionStorage.removeItem(TOKEN_KEY);

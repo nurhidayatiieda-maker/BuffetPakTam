@@ -4,6 +4,7 @@
 | --- | --- |
 | `public/index.html` | Keseluruhan sistem (paparan pelanggan dan admin) |
 | `public/config.js` | Alamat dan kunci awam Supabase |
+| `public/sw.js` | Menerima noti desktop semasa panel admin ditutup |
 | `public/_headers`, `public/_redirects` | Tetapan Cloudflare Pages |
 | `supabase/schema.sql` | Pangkalan data: jadual, had pax, log masuk |
 
@@ -75,11 +76,18 @@ Cipta repositori **Private**, kemudian muat naik isi folder ini. `README.md`, `p
 - **Pemilik**: semua fungsi. **Staf**: semua kecuali Tetapan dan Pengguna.
 - PIN salah berulang kali akan mengunci ID selama 15 minit.
 - Hanya pemilik boleh memadam tempahan. Rekod yang dipadam tidak boleh dikembalikan; gunakan status **Batal** jika rekod perlu disimpan.
-- Setiap pengguna mempunyai status notifikasi sendiri. Menandakan dibaca tidak menjejaskan pengguna lain.
+- Setiap pengguna mempunyai status notifikasi sendiri. Menandakan dibaca atau mengosongkan senarai tidak menjejaskan pengguna lain. Ikon perubahan pada tempahan kekal.
+
+## Bunyi dan noti desktop
+
+- **Bunyi noti** berfungsi semasa panel admin terbuka, termasuk di tab belakang. Selepas halaman dimuat semula, tekan sekali di mana-mana pada skrin kerana pelayar menyekat bunyi sebelum itu.
+- **Noti desktop** berfungsi walaupun panel admin ditutup. Pada setiap komputer: log masuk, tekan loceng, **Hidupkan** pada Noti desktop, benarkan, kemudian tekan **Uji**.
+- Chrome atau Edge mesti masih berjalan di latar belakang. Di Chrome: **Settings > System > Continue running background apps when Google Chrome is closed**. Tetapan yang serupa ada di Edge. Jika komputer dimatikan, noti sampai apabila pelayar dibuka semula (dalam 24 jam).
+- Jika Uji menyatakan pg_net belum aktif, buka Supabase > **Database > Extensions** dan aktifkan `pg_net`, kemudian jalankan semula `schema.sql`.
 
 ## Penjagaan
 
-- Apabila `supabase/schema.sql` berubah, jalankan semula seluruh fail itu di SQL Editor **sebelum** memuat naik `index.html` yang baharu. Tempahan sedia ada tidak dipadam.
+- Apabila `supabase/schema.sql` berubah, jalankan semula seluruh fail itu di SQL Editor **sebelum** memuat naik `index.html` yang baharu. Tempahan sedia ada tidak dipadam. Jangan ganti `public/config.js` yang sudah diisi.
 - Projek percuma Supabase dijeda jika tidak digunakan kira-kira seminggu. Buka papan pemuka Supabase untuk mengaktifkannya semula, atau gunakan pelan berbayar sepanjang musim tempahan.
 - Muat turun sandaran JSON di **Tetapan** secara berkala. Sandaran ini tidak mengandungi gambar resit, dan mengandungi data peribadi pelanggan, jadi simpan di tempat selamat.
 - Selagi `config.js` kosong, sistem berada dalam mod ujian: data hanya pada peranti itu, dengan ID `ADMIN01` dan PIN `1234`. Data contoh dan akaun ini tidak wujud dalam mod dalam talian.
