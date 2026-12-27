@@ -2224,7 +2224,7 @@
         <dl class="hero-facts">
           <div>
             <dt>Waktu</dt>
-            <dd>6.30 petang – 10.00 malam</dd>
+            <dd id="poster-hours">6.30 petang – 10.00 malam</dd>
           </div>
           <div>
             <dt>Ruang makan</dt>
@@ -2725,7 +2725,7 @@
 
           <!-- 4. TARIKH OPERASI -->
           <div class="setup-section">
-            <h4>4. Tarikh Operasi Bufet</h4>
+            <h4>4. Tarikh dan Waktu Operasi Bufet</h4>
             <div class="form-grid form-grid-2">
               <div class="field">
                 <label for="s-open-from">Bufet Dibuka Mulai</label>
@@ -2735,8 +2735,17 @@
                 <label for="s-open-to">Bufet Dibuka Hingga</label>
                 <select id="s-open-to" onchange="refreshSetupDays()"></select>
               </div>
+              <div class="field">
+                <label for="s-time-open">Waktu Buka</label>
+                <input type="time" id="s-time-open" required>
+              </div>
+              <div class="field">
+                <label for="s-time-close">Waktu Tutup</label>
+                <input type="time" id="s-time-close" required>
+              </div>
             </div>
-            <p class="muted" style="margin:14px 0 10px;">Pilih <strong>Kedai tutup</strong> untuk menutup semua tempahan pada hari itu, atau <strong>Dewan tutup</strong> jika hanya Restoran (Tingkat Bawah, 208 tempat) dibuka.</p>
+            <p class="muted" style="margin:14px 0 0;">Waktu ini dipaparkan kepada pelanggan. Tempahan untuk hari yang sama ditutup pada <strong>Waktu Tutup</strong>.</p>
+            <p class="muted" style="margin:8px 0 10px;">Pilih <strong>Kedai tutup</strong> untuk menutup semua tempahan pada hari itu, atau <strong>Dewan tutup</strong> jika hanya Restoran (Tingkat Bawah, 208 tempat) dibuka.</p>
             <div id="s-day-grid" class="day-grid"></div>
           </div>
 
@@ -3033,6 +3042,8 @@
     capDewan: 240,
     babyChairLimit: 10,
     tableCount: 36,
+    openTime: '18:30',
+    closeTime: '22:00',
     openFrom: '2027-02-08',
     openTo: '2027-03-09',
     dayStatus: {}, // { '2027-02-20': 'kedai' | 'dewan' }
@@ -4702,6 +4713,7 @@
         hdrSvg.classList.remove('hidden');
       }
     }
+    document.getElementById('poster-hours').textContent = `${formatHour(config.openTime)} – ${formatHour(config.closeTime)}`;
     const from = getDayObj(config.openFrom), to = getDayObj(config.openTo);
     const dayMonth = d => d.fullMonthLabel.replace(/^[^,]+, /, '').replace(' 2027', '');
     document.getElementById('hero-date').textContent = `${from.ramadanDay} – ${to.ramadanDay} Ramadan 1448H, ${dayMonth(from)} – ${dayMonth(to)} 2027`;
@@ -4773,10 +4785,18 @@
     return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
   }
 
-  // Tempahan dibuka sehingga bufet tamat (10 malam) pada hari berbuka itu sendiri
+  // "18:30" menjadi "6.30 petang"
+  function formatHour(t) {
+    const [h, m] = String(t).split(':').map(Number);
+    const part = h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam';
+    return `${h % 12 || 12}.${String(m).padStart(2, '0')} ${part}`;
+  }
+
+  // Tempahan dibuka sehingga waktu tutup (Tetapan) pada hari berbuka itu sendiri
   function isDateClosed(iso) {
-    const today = getTodayISO();
-    return isDayOff(iso) || iso < today || (iso === today && new Date().getHours() >= 22);
+    const today = getTodayISO(), n = new Date();
+    const now = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+    return isDayOff(iso) || iso < today || (iso === today && now >= config.closeTime);
   }
 
   function renderCalendar() {
@@ -5519,7 +5539,8 @@
       ${renderInvoiceCard(b)}
       ${receiptBoxHtml(b)}
       ${canEdit ? `
-      <div class="card" style="margin-top:20px;margin-bottom:0;background:var(--surface-alt);">
+      <button type="button" class="btn btn-secondary no-print" id="btn-add-pax" aria-expanded="false" aria-controls="add-pax-card" onclick="toggleAddPax(true)">+ Tambah Pax</button>
+      <div id="add-pax-card" class="card hidden" style="margin-top:20px;margin-bottom:0;background:var(--surface-alt);">
         <h4 style="margin:0 0 6px;">Tambah Kuantiti Pax (${escapeHtml(b.invoiceNo)})</h4>
         <p class="muted" style="margin:0 0 12px;font-size:12px;">
           Nota: Kemaskini hanya dibenarkan untuk <strong>penambahan pax sahaja</strong>. Pax yang telah ditempah / dibayar tidak boleh dibatalkan atau dipulangkan wang (tiada bayaran balik).
@@ -5548,11 +5569,29 @@
           </div>
           <div style="grid-column:1 / -1;">
             <button type="submit" class="btn btn-primary btn-sm">Simpan Kemaskini Penambahan Pax</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAddPax(false)">Tidak Jadi</button>
           </div>
         </form>
       </div>` : ''}
     `;
     enhanceFileInputs(wrap);
+  }
+
+  // Borang tambah pax hanya dibuka apabila pelanggan memintanya
+  function toggleAddPax(show) {
+    const card = document.getElementById('add-pax-card'), btn = document.getElementById('btn-add-pax');
+    card.classList.toggle('hidden', !show);
+    btn.classList.toggle('hidden', show);
+    if (show) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('up-adult').focus({ preventScroll: true });
+      return;
+    }
+    card.querySelector('form').reset();
+    document.getElementById('update-pax-msg').classList.add('hidden');
+    document.getElementById('up-add-pax-txt').textContent = '0 pax';
+    document.getElementById('up-add-price-txt').textContent = formatRM(0);
+    btn.focus();
   }
 
   function updateTraceAddPaxCalc(invNo) {
@@ -7831,6 +7870,8 @@
 
   // ---- Tetapan: tarikh operasi ----
   function renderSetupDays() {
+    document.getElementById('s-time-open').value = config.openTime;
+    document.getElementById('s-time-close').value = config.closeTime;
     ['s-open-from', 's-open-to'].forEach((id, i) => {
       document.getElementById(id).innerHTML = RAMADAN_DAYS.map(d =>
         `<option value="${d.iso}">${d.ramadanDay} Ramadan, ${d.fullDayLabel}</option>`).join('');
@@ -7904,10 +7945,16 @@
       showTopNoti('Tarikh akhir operasi mesti selepas tarikh mula. Tetapan belum disimpan.', 'warn');
       return;
     }
+    const openTime = document.getElementById('s-time-open').value, closeTime = document.getElementById('s-time-close').value;
+    if (!openTime || !closeTime || closeTime <= openTime) {
+      showTopNoti('Waktu tutup mesti selepas waktu buka. Tetapan belum disimpan.', 'warn');
+      return;
+    }
     if (!confirmDayChanges(days)) {
       showTopNoti('Tetapan belum disimpan.', 'warn');
       return;
     }
+    Object.assign(config, { openTime, closeTime });
     readGalleryText();
     config.waNumber = document.getElementById('s-wa').value.trim();
 

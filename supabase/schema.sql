@@ -199,7 +199,8 @@ create or replace function app.is_closed(p_date text) returns boolean
 language sql stable as $$
   select app.day_state(p_date) in ('kedai', 'luar')
       or p_date < to_char(app.local_now(), 'YYYY-MM-DD')
-      or (p_date = to_char(app.local_now(), 'YYYY-MM-DD') and extract(hour from app.local_now()) >= 22)
+      or (p_date = to_char(app.local_now(), 'YYYY-MM-DD')
+        and to_char(app.local_now(), 'HH24:MI') >= coalesce((select data->>'closeTime' from app.settings where id = 1), '22:00')) -- Tetapan > Waktu Tutup
 $$;
 
 create or replace function app.count_in(p jsonb, k text) returns int
