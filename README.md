@@ -74,6 +74,7 @@ Cipta repositori **Private**, kemudian muat naik isi folder ini. `README.md`, `p
 
 - Staf menekan **Daftar pengguna** di halaman log masuk, dan pemilik meluluskannya di tab **Pengguna**. Pemilik juga boleh mendaftarkan staf terus di tab itu.
 - **Pemilik**: semua fungsi. **Staf**: semua kecuali Pengguna. Di Tetapan, staf hanya melihat bahagian bunyi dan noti.
+- **Tambah Rekod** di tab Rekod Tempahan boleh digunakan oleh pemilik dan staf. Tekan **FOC semua pax** untuk jemputan yang tidak perlu membayar: jumlahnya RM 0 dan tidak dikira sebagai jualan, tetapi pax tetap dikira dalam had harian.
 - PIN salah berulang kali akan mengunci ID selama 15 minit.
 - Hanya pemilik boleh memadam tempahan. Rekod yang dipadam tidak boleh dikembalikan; gunakan status **Batal** jika rekod perlu disimpan.
 - Setiap pengguna mempunyai status notifikasi sendiri. Menandakan dibaca atau mengosongkan senarai tidak menjejaskan pengguna lain. Ikon perubahan pada tempahan kekal.

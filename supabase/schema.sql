@@ -223,6 +223,53 @@ begin
   return true;
 end $$;
 
+-- No. invois ialah kunci pelanggan, jadi tekaan dihadkan: 20 carian yang tidak ditemui sejam bagi setiap alamat IP.
+-- Fungsi yang memanggilnya mesti memulangkan "error", bukan raise, supaya kiraan tidak dibatalkan bersama transaksi.
+create or replace function app.guess_blocked() returns boolean
+language sql stable set search_path = app, pg_temp as $$
+  select count(*) >= 20 from hits where kind = 'guess' and at > now() - interval '1 hour'
+    and ip = nullif(current_setting('request.headers', true), '')::json->>'cf-connecting-ip'
+$$;
+
+create or replace function app.guess_error(p_add boolean) returns jsonb
+language plpgsql set search_path = app, pg_temp as $$
+begin
+  if p_add then
+    perform app.throttle('guess', 1000000, interval '1 hour');
+    return jsonb_build_object('error', 'Tempahan tidak ditemui.');
+  end if;
+  return jsonb_build_object('error', 'Terlalu banyak carian yang tidak ditemui. Semak no. invois anda dan cuba lagi selepas sejam.');
+end $$;
+
+-- INV-R27- dan 8 aksara rawak yang belum pernah digunakan (termasuk oleh rekod yang dipadam)
+create or replace function app.new_inv() returns text
+language plpgsql set search_path = app, extensions, pg_temp as $$
+declare b bytea; v text; c_chars constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+begin
+  loop
+    b := gen_random_bytes(8);
+    select 'INV-R27-' || string_agg(substr(c_chars, get_byte(b, g) % 31 + 1, 1), '' order by g) into v from generate_series(0, 7) g;
+    exit when not exists (select 1 from bookings where invoice_no = v);
+  end loop;
+  return v;
+end $$;
+
+-- "AHMAD BIN ALI" menjadi "Ahmad bin Ali". Peraturan yang sama ada dalam properCase (index.html).
+create or replace function app.proper(p text) returns text
+language plpgsql immutable as $$
+declare s text := lower(regexp_replace(trim(coalesce(p, '')), '\s+', ' ', 'g')); r text := ''; c text; w text; up boolean := true;
+begin
+  for i in 1..length(s) loop
+    c := substr(s, i, 1);
+    r := r || case when up then upper(c) else c end;
+    up := c ~ '[\s/(."-]';
+  end loop;
+  foreach w in array array['Bin', 'Binti', 'Binte', 'A/L', 'A/P'] loop
+    r := regexp_replace(r, '(\s)' || w || '(?=\s)', '\1' || lower(w), 'g');
+  end loop;
+  return r;
+end $$;
+
 -- Simpan resit hanya jika ia benar-benar gambar atau PDF
 create or replace function app.put_receipt(p_inv text, p_kind text, p_name text, p_data text) returns boolean
 language plpgsql set search_path = app, pg_temp as $$
@@ -439,9 +486,9 @@ create or replace function public.app_book(p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, extensions, pg_temp as $$
 declare
   v_date text := p->>'date';
-  v_name text := trim(coalesce(p->>'name', ''));
+  v_name text := app.proper(p->>'name');
   v_phone text := trim(coalesce(p->>'phone', ''));
-  v_email text := trim(coalesce(p->>'email', ''));
+  v_email text := lower(trim(coalesce(p->>'email', '')));
   v_a int := app.count_in(p, 'paxAdult');
   v_c int := app.count_in(p, 'paxChild');
   v_i int := app.count_in(p, 'paxInfant');
@@ -449,8 +496,7 @@ declare
   v_ground boolean := coalesce(p->>'reqGround', '') = 'true';
   v_pkg jsonb; v_pa numeric; v_pc numeric; v_total numeric;
   v_tot int := v_a + v_c + v_i;
-  v_avail int; v_dup boolean; v_inv text; v_bytes bytea; v_rec boolean; d jsonb;
-  c_chars constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  v_avail int; v_dup boolean; v_inv text; v_rec boolean; d jsonb;
 begin
   if length(v_name) not between 2 and 120 then raise exception 'Sila isi nama penuh.'; end if;
   if length(app.phone(v_phone)) not between 8 and 15 or length(v_phone) > 25 then raise exception 'No. telefon tidak sah.'; end if;
@@ -488,12 +534,7 @@ begin
     or (v_email <> '' and lower(trim(data->>'email')) = lower(v_email))
     or app.phone(data->>'phone') = app.phone(v_phone)));
 
-  loop
-    v_bytes := gen_random_bytes(8);
-    select 'INV-R27-' || string_agg(substr(c_chars, get_byte(v_bytes, g) % 31 + 1, 1), '') into v_inv from generate_series(0, 7) g;
-    exit when not exists (select 1 from bookings where invoice_no = v_inv);
-  end loop;
-
+  v_inv := app.new_inv();
   d := jsonb_build_object(
     'invoiceNo', v_inv, 'name', v_name, 'phone', v_phone, 'email', v_email, 'date', v_date,
     'paxAdult', v_a, 'paxChild', v_c, 'paxInfant', v_i,
@@ -504,7 +545,7 @@ begin
     'status', case when v_dup then 'KIV' else 'Menunggu Pengesahan' end,
     'tableNo', '', 'familyGroup', '',
     'floorPref', case when not v_ground and v_tot >= 10 and app.day_state(v_date) <> 'dewan' then 'DEWAN' else 'RESTORAN' end,
-    'notes', left(trim(coalesce(p->>'notes', '')), 500), 'reqGround', v_ground,
+    'notes', app.proper(left(trim(coalesce(p->>'notes', '')), 500)), 'reqGround', v_ground,
     'checkedIn', false, 'checkedInTime', '', 'createdAt', app.iso_now());
   insert into bookings (invoice_no, date, data) values (v_inv, v_date, d);
   if v_pay = 'QR' then
@@ -518,7 +559,7 @@ begin
   return d;
 end $$;
 
--- No. invois mengandungi 8 aksara rawak, jadi ia berfungsi sebagai kunci pelanggan
+-- No. invois ialah kunci pelanggan. Tekaan dihadkan oleh app.guess_blocked.
 create or replace function public.app_trace(p_inv text) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare d jsonb;
@@ -526,8 +567,12 @@ begin
   if not app.throttle('trace', 60, interval '10 minutes') then
     return jsonb_build_object('error', 'Terlalu banyak carian. Cuba lagi selepas 10 minit.');
   end if;
+  if app.guess_blocked() then return app.guess_error(false); end if;
   select data - 'babyChairOff' into d from bookings where invoice_no = upper(trim(p_inv)) and not deleted;
-  if d is null then return jsonb_build_object('booking', null); end if;
+  if d is null then
+    perform app.guess_error(true);
+    return jsonb_build_object('booking', null);
+  end if;
   return jsonb_build_object('booking', d,
     'seated', coalesce((select (seating->>(d->>'date'))::boolean from settings where id = 1), false));
 end $$;
@@ -538,8 +583,9 @@ language plpgsql security definer set search_path = app, pg_temp as $$
 declare b app.bookings; d jsonb; v_name text := left(coalesce(p->>'receiptName', ''), 120); v_add boolean;
 begin
   if not app.throttle('receipt', 20, interval '1 hour') then raise exception 'Terlalu banyak muat naik. Cuba lagi sebentar atau hantar resit melalui WhatsApp.'; end if;
+  if app.guess_blocked() then return app.guess_error(false); end if;
   select * into b from bookings where invoice_no = upper(trim(p_inv)) and not deleted for update;
-  if not found then raise exception 'Tempahan tidak ditemui.'; end if;
+  if not found then return app.guess_error(true); end if;
   d := b.data;
   if d->>'status' = 'Batal' then raise exception 'Tempahan ini telah dibatalkan.'; end if;
   -- Resit yang sudah disahkan tidak boleh diganti
@@ -562,11 +608,13 @@ declare
   v_old int; v_new int := v_a + v_c + v_i; v_add numeric; v_avail int;
 begin
   perform pg_advisory_xact_lock(1448);
+  if app.guess_blocked() then return app.guess_error(false); end if;
   select * into b from bookings where invoice_no = upper(trim(p_inv)) and not deleted for update;
-  if not found then raise exception 'Tempahan tidak ditemui.'; end if;
+  if not found then return app.guess_error(true); end if;
   d := b.data;
   if d->>'status' = 'Batal' then raise exception 'Tempahan ini telah dibatalkan.'; end if;
   if app.is_closed(b.date) then raise exception 'Tarikh berbuka ini telah ditutup.'; end if;
+  if coalesce((d->>'foc')::boolean, false) then raise exception 'Tempahan jemputan (FOC) hanya boleh diubah oleh Pak Tam. Sila hubungi kami.'; end if;
   if v_a < (d->>'paxAdult')::int or v_c < (d->>'paxChild')::int or v_i < (d->>'paxInfant')::int then raise exception 'Hanya penambahan pax dibenarkan.'; end if;
   v_old := app.pax(d);
   if v_new = v_old then raise exception 'Tiada penambahan pax dibuat.'; end if;
@@ -771,6 +819,50 @@ begin
   return jsonb_build_object('saved', v_saved, 'conflicts', v_conf);
 end $$;
 
+-- Rekod baharu yang ditambah oleh pemilik atau staf. FOC: jemputan yang tidak perlu membayar.
+create or replace function public.app_admin_add(p_token text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = app, extensions, pg_temp as $$
+declare
+  u app.users := app.who(p_token);
+  v_date text := p->>'date'; v_name text := app.proper(p->>'name'); v_phone text := trim(coalesce(p->>'phone', ''));
+  v_a int := app.count_in(p, 'paxAdult'); v_c int := app.count_in(p, 'paxChild'); v_i int := app.count_in(p, 'paxInfant');
+  v_tot int := v_a + v_c + v_i; v_foc boolean := coalesce(p->>'foc', '') = 'true';
+  v_pkg jsonb; v_pa numeric; v_pc numeric; v_avail int; v_inv text; d jsonb;
+begin
+  if length(v_name) not between 2 and 120 then raise exception 'Sila isi nama penuh.'; end if;
+  if length(app.phone(v_phone)) not between 8 and 15 or length(v_phone) > 25 then raise exception 'No. telefon tidak sah.'; end if;
+  if not app.valid_date(v_date) then raise exception 'Tarikh tidak sah.'; end if;
+  if v_tot < 1 then raise exception 'Jumlah pax mesti sekurang-kurangnya 1.'; end if;
+  if coalesce(p->>'status', '') not in ('Disahkan', 'KIV', 'Menunggu Pengesahan') then raise exception 'Status tempahan tidak sah.'; end if;
+  if coalesce(p->>'paymentStatus', '') not in ('Belum Bayar', 'Menunggu Semakan QR', 'Dibayar') then raise exception 'Status bayaran tidak sah.'; end if;
+
+  perform pg_advisory_xact_lock(1448);
+  select x into v_pkg from settings s, jsonb_array_elements(s.data->'packages') x where s.id = 1 and x->>'id' = p->>'packageId';
+  if v_pkg is null then raise exception 'Pakej tidak ditemui. Sila muat semula halaman.'; end if;
+  v_pa := (v_pkg->>'priceAdult')::numeric;
+  v_pc := (v_pkg->>'priceChild')::numeric;
+  v_avail := app.avail(v_date);
+  if v_tot > v_avail then raise exception 'Melebihi kekosongan. Baki maksimum untuk tarikh ini ialah % pax.', v_avail; end if;
+
+  v_inv := app.new_inv();
+  d := jsonb_build_object(
+    'invoiceNo', v_inv, 'name', v_name, 'phone', v_phone, 'email', left(lower(trim(coalesce(p->>'email', ''))), 160), 'date', v_date,
+    'paxAdult', v_a, 'paxChild', v_c, 'paxInfant', v_i,
+    'packageName', v_pkg->>'name', 'unitAdult', v_pa, 'unitChild', v_pc, 'unitInfant', 0,
+    'babyChairs', least(2, v_i, app.chairs_left(v_date)),
+    'totalAmount', case when v_foc then 0 else v_a * v_pa + v_c * v_pc end,
+    'payMethod', case when p->>'payMethod' = 'Cash' then 'Cash' else 'QR' end,
+    'paymentStatus', case when v_foc then 'Dibayar' else p->>'paymentStatus' end,
+    'mainReceiptName', '', 'mainReceiptStored', false,
+    'status', p->>'status', 'tableNo', '', 'familyGroup', left(trim(coalesce(p->>'familyGroup', '')), 120),
+    'floorPref', case when v_tot >= 10 and app.day_state(v_date) <> 'dewan' then 'DEWAN' else 'RESTORAN' end,
+    'notes', app.proper(left(trim(coalesce(p->>'notes', '')), 500)), 'reqGround', false,
+    'checkedIn', false, 'checkedInTime', '', 'addedBy', u.user_id, 'createdAt', app.iso_now())
+    || case when v_foc then '{"foc":true}'::jsonb else '{}'::jsonb end;
+  insert into bookings (invoice_no, date, data) values (v_inv, v_date, d);
+  return d;
+end $$;
+
 create or replace function public.app_receipts(p_token text, p_inv text) returns jsonb
 language plpgsql security definer set search_path = app, extensions, pg_temp as $$
 begin
@@ -823,7 +915,7 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.proname in ('app_public','app_book','app_trace','app_add_pax','app_login','app_logout','app_register','app_users','app_change_pin','app_load','app_save','app_receipts','app_upload_receipt','app_push')
+    where n.nspname = 'public' and p.proname in ('app_public','app_book','app_trace','app_add_pax','app_login','app_logout','app_register','app_users','app_change_pin','app_load','app_save','app_receipts','app_upload_receipt','app_push','app_admin_add')
   loop
     execute format('revoke all on function %s from public', f);
     execute format('grant execute on function %s to anon, authenticated', f);

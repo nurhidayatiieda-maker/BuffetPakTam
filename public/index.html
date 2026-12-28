@@ -1825,6 +1825,8 @@
     .hero-facts dd { margin: 0; font-size: 15px; line-height: 1.5; }
     .hero-maps { display: flex; gap: 18px; padding-top: 6px; }
     .hero-maps button { font: inherit; font-size: 14px; padding: 4px 0; background: none; border: 0; color: var(--cream); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; cursor: pointer; }
+    .hero-maps button { display: inline-flex; align-items: center; gap: 7px; }
+    .hero-maps svg { width: 20px; height: 20px; flex: none; }
     .hero-maps button:hover { color: var(--gold); }
 
     #view-cust .gallery-section { width: auto; background: none; border: 0; box-shadow: none; padding: 0; margin-bottom: 56px; }
@@ -1989,6 +1991,25 @@
     .st-select:hover { border-color: #a8a29e; }
     .st-select:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
     .st-select option { color: var(--ink); }
+    .cell-date { white-space: nowrap; }
+    .cell-pax { text-align: center; }
+    .status-stack { display: flex; flex-direction: column; gap: 6px; width: 190px; max-width: 100%; }
+    .status-stack .st-select { width: 100%; }
+    .pay-btn { font: inherit; font-size: 13px; font-weight: 600; width: 100%; padding: 7px 8px; border: 1px solid currentColor; border-radius: 6px; cursor: pointer; }
+    .pay-btn:hover { filter: brightness(0.96); }
+    .pay-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+    .pay-foc { display: block; text-align: center; background: #f3e8ff; color: #6b21a8; cursor: default; }
+    .pay-foc:hover { filter: none; }
+    .foc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt); }
+    .foc-bar strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .foc-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border: 1px solid #6b21a8; border-radius: 6px; background: var(--surface); color: #6b21a8; cursor: pointer; }
+    .foc-btn[aria-pressed="true"] { background: #6b21a8; color: #fff; }
+    .foc-btn[aria-pressed="true"]::before { content: '\2713\00a0'; }
+    .foc-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .dev-credit { margin-top: 18px; font-size: 10px; text-align: center; letter-spacing: 0.04em; opacity: 0.3; }
+    .pay-ok { background: var(--ok-soft); color: #166534; }
+    .pay-wait { background: var(--warn-soft); color: #8a5a00; }
+    .pay-bad { background: var(--danger-soft); color: #b91c1c; }
     .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
     .icon-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--muted); cursor: pointer; }
     .icon-btn:hover { background: var(--surface-alt); color: var(--ink); }
@@ -2053,7 +2074,9 @@
       .stack-sm td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
       #admin-dashboard .table-wrap .stack-sm .cell-lead { order: 0; grid-column: span 3; }
       #admin-dashboard .table-wrap .stack-sm .cell-actions { order: 1; }
-      .stack-sm .st-select { width: 100%; padding: 10px 8px; }
+      .stack-sm .st-select, .stack-sm .pay-btn { width: 100%; padding: 10px 8px; }
+      #admin-dashboard .table-wrap .stack-sm .cell-status { grid-column: 1 / -1; }
+      .status-stack { width: 100%; max-width: 360px; margin-top: 4px; }
       .icon-btn { width: 42px; height: 42px; }
     }
 
@@ -2234,8 +2257,8 @@
             <dt>Lokasi</dt>
             <dd id="poster-location"></dd>
             <dd class="hero-maps">
-              <button type="button" onclick="openDirections('google')">Google Maps</button>
-              <button type="button" onclick="openDirections('waze')">Waze</button>
+              <button type="button" onclick="openDirections('google')"><svg viewBox="0 0 92.3 132.3" aria-hidden="true"><circle cx="46.2" cy="46.1" r="18.5" fill="#fff"/><path fill="#1a73e8" d="M60.2 2.200C55.800.8 51 0 46.100 0 32 0 19.300 6.400 10.800 16.500l21.800 18.300L60.200 2.200z"/><path fill="#ea4335" d="M10.800 16.500C4.100 24.500 0 34.900 0 46.100c0 8.700 1.700 15.700 4.600 22l28-33.300-21.800-18.300z"/><path fill="#4285f4" d="M46.200 28.500c9.800 0 17.700 7.900 17.700 17.700 0 4.300-1.600 8.300-4.200 11.400 0 0 13.900-16.600 27.500-32.700-5.600-10.800-15.300-19-27-22.700L32.600 34.800c3.300-3.800 8.100-6.300 13.600-6.300"/><path fill="#fbbc04" d="M46.200 63.800c-9.800 0-17.700-7.900-17.700-17.700 0-4.300 1.500-8.300 4.100-11.300l-28 33.300c4.800 10.600 12.800 19.200 21 29.900l34.100-40.500c-3.300 3.900-8.100 6.300-13.500 6.300"/><path fill="#34a853" d="M59.100 109.200c15.400-24.100 33.300-35 33.300-63 0-7.700-1.900-14.900-5.200-21.300L25.600 98c2.600 3.400 5.300 7.300 7.900 11.300 9.400 14.500 6.800 23.100 12.800 23.100s3.400-8.700 12.800-23.200"/></svg>Google Maps</button>
+              <button type="button" onclick="openDirections('waze')"><svg viewBox="70 65 360 360" aria-hidden="true"><rect x="70" y="65" width="360" height="360" rx="80" fill="#fff"/><g fill="#1a1a1a"><circle cx="308" cy="368" r="40"/><path d="M96 284C122 284 130 268 130 240V222C130 150 190 92 267 92C344 92 405 152 405 228C405 305 345 367 267 367H205C160 360 120 330 96 284Z" fill="#fff" stroke="#1a1a1a" stroke-width="16" stroke-linejoin="round"/><circle cx="194" cy="367" r="40"/><circle cx="235" cy="197" r="17"/><circle cx="331" cy="197" r="17"/></g><path d="M231 252C250 297 316 297 335 252" fill="none" stroke="#1a1a1a" stroke-width="15" stroke-linecap="round"/></svg>Waze</button>
             </dd>
           </div>
         </dl>
@@ -2416,9 +2439,9 @@
       <button type="button" class="back-link" onclick="switchCustTab('info')">&larr; Kembali ke laman utama</button>
       <div class="card trace-card">
         <h3 class="card-title">Semak Tempahan</h3>
-        <p class="muted" style="margin-top:0;">Masukkan No. Invois anda (contoh: <code>INV-R27-0001</code>) untuk menyemak status, memuat naik resit bayaran, menyimpan invois atau menambah pax.</p>
+        <p class="muted" style="margin-top:0;">Masukkan No. Invois anda (contoh: <code>INV-R27-K7M4PX9A</code>) untuk menyemak status, memuat naik resit bayaran, menyimpan invois atau menambah pax.</p>
         <form onsubmit="handleTraceSearch(event)" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
-          <input type="text" id="trace-inv-input" placeholder="Masukkan No. Invois (cth: INV-R27-...)" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;" required>
+          <input type="text" id="trace-inv-input" placeholder="Masukkan No. Invois (cth: INV-R27-K7M4PX9A)" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;" required>
           <button type="button" class="btn btn-secondary btn-icon" title="Kosongkan Carian" onclick="document.getElementById('trace-inv-input').value=''; document.getElementById('trace-result').innerHTML='';">Kosongkan</button>
           <button type="submit" class="btn btn-primary">Cari Tempahan</button>
         </form>
@@ -2493,7 +2516,10 @@
 
       <!-- ADMIN 1: REKOD TEMPAHAN -->
       <div id="admin-panel-bookings" class="card">
-        <h3 class="card-title">Rekod Tempahan <span class="sample-tag" id="sample-data-tag">Data Contoh Dimuatkan</span></h3>
+        <h3 class="card-title">
+          <span>Rekod Tempahan <span class="sample-tag" id="sample-data-tag">Data Contoh Dimuatkan</span></span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openAddBookingModal()">+ Tambah Rekod</button>
+        </h3>
         <div id="payment-stats" class="stat-row"></div>
         <div class="filter-bar">
           <div class="field">
@@ -2839,7 +2865,7 @@
 
 <!-- EDIT BOOKING MODAL -->
 <div id="edit-booking-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-booking-title">
-  <div class="modal">
+  <div class="modal" style="max-width:700px;">
     <h3 id="edit-booking-title">Ubah Tempahan</h3>
     <form onsubmit="saveEditedBooking(event)" class="form-grid">
       <input type="hidden" id="eb-inv">
@@ -2861,18 +2887,35 @@
           <select id="eb-date" required></select>
         </div>
       </div>
+      <div class="form-grid form-grid-2" id="eb-new-fields">
+        <div class="field">
+          <label for="eb-package">Pakej Harga</label>
+          <select id="eb-package" onchange="updateEbTotal()"></select>
+        </div>
+        <div class="field">
+          <label for="eb-method">Kaedah Bayaran</label>
+          <select id="eb-method">
+            <option value="QR">QR</option>
+            <option value="Cash">Tunai</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="eb-notes">Nota (Tidak wajib)</label>
+          <input type="text" id="eb-notes" maxlength="500">
+        </div>
+      </div>
       <div class="form-grid form-grid-3">
         <div class="field">
           <label for="eb-adult">Dewasa</label>
-          <input type="number" id="eb-adult" min="0" required>
+          <input type="number" id="eb-adult" min="0" max="999" oninput="updateEbTotal()" required>
         </div>
         <div class="field">
           <label for="eb-child">Kanak-kanak</label>
-          <input type="number" id="eb-child" min="0" required>
+          <input type="number" id="eb-child" min="0" max="999" oninput="updateEbTotal()" required>
         </div>
         <div class="field">
           <label for="eb-infant">Bayi</label>
-          <input type="number" id="eb-infant" min="0" required>
+          <input type="number" id="eb-infant" min="0" max="999" oninput="updateEbTotal()" required>
         </div>
       </div>
       <div class="form-grid form-grid-2">
@@ -2894,6 +2937,11 @@
           </select>
         </div>
       </div>
+      <div class="foc-bar">
+        <button type="button" class="foc-btn" id="eb-foc" aria-pressed="false" onclick="setEbFoc(this.getAttribute('aria-pressed') !== 'true')">FOC semua pax</button>
+        <span class="muted" id="eb-foc-note"></span>
+        <strong id="eb-total"></strong>
+      </div>
       <div class="field">
         <label for="eb-family">Kumpulan Keluarga (Tidak wajib — untuk gabung meja berdekatan)</label>
         <input type="text" id="eb-family" placeholder="Contoh: Keluarga Hj Ali">
@@ -2901,7 +2949,7 @@
       <div id="eb-err" class="alert alert-danger hidden"></div>
       <div class="actions-row" style="justify-content:flex-end;">
         <button type="button" class="btn btn-secondary" onclick="closeEditBookingModal()">Batal</button>
-        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+        <button type="submit" class="btn btn-primary" id="eb-submit">Simpan Perubahan</button>
       </div>
     </form>
   </div>
@@ -2983,6 +3031,7 @@
       <div style="opacity:0.75;margin-top:4px;">&copy; 2027 Hak Cipta Terpelihara &bull; Sistem Tempahan Bufet Ramadan</div>
     </div>
   </div>
+  <div class="dev-credit">Nuraft.co</div>
 </footer>
 
 <!-- QUICK WHATSAPP PAK TAM (BOTTOM RIGHT) -->
@@ -3014,7 +3063,8 @@
         dayLine: `${fullDayNames[d.getDay()]},`,
         dateLine: `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`,
         calShort: `${dayNames[d.getDay()]}, ${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`,
-        shortLabel: `${d.getDate()} ${monthNames[d.getMonth()]}`
+        shortLabel: `${d.getDate()} ${monthNames[d.getMonth()]}`,
+        recordLabel: `${String(d.getDate()).padStart(2, '0')} ${fullMonthNames[d.getMonth()]} ${d.getFullYear()}`
       });
     }
     return days;
@@ -3560,12 +3610,11 @@
       }
     });
 
-    return { list: base, nextCounter: seq };
+    return { list: base };
   }
 
   const _seeded = buildExtendedTestDummyBookings();
   let bookings = _seeded.list;
-  let invoiceCounter = _seeded.nextCounter;
   let paxNotifications = [];
   let confirmedSeatingDates = {};
   let selectedDateISO = '';
@@ -3719,6 +3768,7 @@
     const body = await res.json().catch(() => null);
     if (res.ok) return body;
     if (body && body.code === 'P0001') throw fail(body.message, false);
+    if (body && body.code === 'PGRST202') throw fail('Pangkalan data belum dikemaskini. Jalankan semula schema.sql di Supabase.', false);
     throw fail('Pelayan tidak dapat memproses permintaan. Cuba lagi sebentar.', res.status >= 500);
   }
 
@@ -3881,7 +3931,7 @@
   }
 
   function announceNoti(n) {
-    showTopNoti(`${notiInfo(n).label}: ${n.name} (${n.newPax} pax)`);
+    showTopNoti(`${notiInfo(n).label}: ${n.name} (${formatNum(n.newPax)} pax)`);
     playNotiSound();
   }
 
@@ -4086,7 +4136,7 @@
     }
     syncBabyChairs();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ config, bookings, invoiceCounter, paxNotifications, confirmedSeatingDates }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ config, bookings, paxNotifications, confirmedSeatingDates }));
       return true;
     } catch (e) {
       setTimeout(() => showTopNoti('GAGAL DISIMPAN: storan pelayar penuh atau disekat. Simpan sandaran JSON dan kurangkan gambar.', 'warn'), 0);
@@ -4111,16 +4161,12 @@
       if (!raw && isCustomerOnly()) {
         // Peranti pelanggan tidak perlu melihat data contoh
         bookings = [];
-        invoiceCounter = 1;
       }
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.config) applySavedConfig(parsed.config);
         if (Array.isArray(parsed.bookings)) {
           bookings = normalizeBookings(parsed.bookings);
-        }
-        if (typeof parsed.invoiceCounter === 'number') {
-          invoiceCounter = parsed.invoiceCounter;
         }
         if (Array.isArray(parsed.paxNotifications)) {
           paxNotifications = parsed.paxNotifications;
@@ -4186,12 +4232,12 @@
     const p = b.paxChange || (log && { from: log.oldPax, to: log.newPax, at: log.at });
     const c = b.dateChange;
     const day = iso => { const d = getDayObj(iso); return escapeHtml(d ? d.shortLabel : iso); };
-    return (p ? `<span class="pax-changed-icon" title="Perubahan pax: ${p.from} ➔ ${p.to} pax (${escapeHtml(formatNotiTime(p))})">&#128276; ${p.to > p.from ? '+' : ''}${p.to - p.from}p</span>` : '')
+    return (p ? `<span class="pax-changed-icon" title="Perubahan pax: ${p.from} ➔ ${formatNum(p.to)} pax (${escapeHtml(formatNotiTime(p))})">&#128276; ${p.to > p.from ? '+' : ''}${p.to - p.from}p</span>` : '')
       + (c ? `<span class="pax-changed-icon" title="Perubahan tarikh: ${day(c.from)} ➔ ${day(c.to)} (${escapeHtml(formatNotiTime(c))})">&#128197; ${day(c.from)} ➔ ${day(c.to)}</span>` : '');
   }
 
   function formatPaxBreakdown(a, c, inf) {
-    return `${a}D, ${c}K, ${inf}B`;
+    return `${formatNum(a)}D, ${formatNum(c)}K, ${formatNum(inf)}B`;
   }
 
 
@@ -4352,10 +4398,10 @@
       '',
       `No. Invois: ${b.invoiceNo}`,
       `Tarikh: ${d ? d.fullDayLabel : b.date}`,
-      `Pax: ${tot} pax (${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)})`,
+      `Pax: ${formatNum(tot)} pax (${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)})`,
       `Lokasi Meja: ${b.tableNo || (b.floorPref === 'DEWAN' ? 'Dewan Izyan (D)' : 'Restoran (R)')}`,
       `Status Tempahan: ${b.status}`,
-      `Status Bayaran: ${b.paymentStatus}`,
+      `Status Bayaran: ${b.foc ? 'FOC (Percuma)' : b.paymentStatus}`,
       ...(unpaid ? [
         `*Baki Belum Bayar: ${formatRM(b.totalAmount)}*`,
         '',
@@ -4381,7 +4427,7 @@
       `LAPORAN HARIAN BUFET RAMADAN`,
       config.restaurantName,
       `Tarikh: ${d ? d.fullDayLabel : iso}`,
-      `Jumlah Pax: ${r.pax} pax (${r.a} dewasa, ${r.c} kanak-kanak, ${r.inf} bayi)`,
+      `Jumlah Pax: ${formatNum(r.pax)} pax (${formatNum(r.a)} dewasa, ${formatNum(r.c)} kanak-kanak, ${formatNum(r.inf)} bayi)`,
       `Jualan Kasar: ${formatRM(r.kasar)}`,
       `- Tunai: ${formatRM(r.tunai)}`,
       `- Bank / QR: ${formatRM(r.bank)}`,
@@ -4449,7 +4495,6 @@
     const left = new Set(bookings.map(b => b.invoiceNo));
     paxNotifications = paxNotifications.filter(x => left.has(x.invoiceNo));
     if (bookings.length === 0) {
-      invoiceCounter = 1;
       confirmedSeatingDates = {};
     }
     saveState();
@@ -4466,7 +4511,7 @@
       b.invoiceNo, b.date, b.name, b.phone, b.email, b.packageName || 'Biasa',
       b.paxAdult, b.paxChild, b.paxInfant, b.paxAdult + b.paxChild + b.paxInfant,
       b.babyChairs || 0, b.floorPref || 'RESTORAN', b.tableNo || '',
-      payLabel(b.payMethod), b.paymentStatus, b.status, Number(b.totalAmount).toFixed(2),
+      methodText(b), b.foc ? 'FOC' : b.paymentStatus, b.status, Number(b.totalAmount).toFixed(2),
       b.checkedIn ? 'Ya' : 'Tidak', b.checkedInTime || '', b.notes || ''
     ].map((v, i) => {
       let s = String(v);
@@ -4488,7 +4533,7 @@
   }
 
   function downloadBackupJSON() {
-    const payload = JSON.stringify({ config, bookings, invoiceCounter, paxNotifications, confirmedSeatingDates, exportedAt: new Date().toISOString() }, null, 2);
+    const payload = JSON.stringify({ config, bookings, paxNotifications, confirmedSeatingDates, exportedAt: new Date().toISOString() }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -4512,7 +4557,6 @@
         if (!confirm(`Pulihkan ${parsed.bookings.length} tempahan daripada sandaran? Semua ${bookings.length} rekod semasa akan diganti.`)) return;
         if (parsed.config) applySavedConfig(parsed.config);
         bookings = normalizeBookings(parsed.bookings);
-        if (typeof parsed.invoiceCounter === 'number') invoiceCounter = parsed.invoiceCounter;
         if (Array.isArray(parsed.paxNotifications)) paxNotifications = parsed.paxNotifications;
         confirmedSeatingDates = parsed.confirmedSeatingDates || {};
         if (!saveState()) return;
@@ -4642,20 +4686,12 @@
     return getAvailablePaxDetail(iso, excludeInvoice).effectiveAvail;
   }
 
+  // INV-R27- dan 8 aksara rawak (tanpa 0, O, 1, I, L yang mudah keliru). Dalam talian, pelayan yang menjananya (app.new_inv).
   function generateUniqueInvoice() {
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     let inv;
-    if (isCustomerOnly()) {
-      // Setiap telefon pelanggan ada storan sendiri, jadi nombor berturutan akan bertindih
-      const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-      do {
-        const rnd = crypto.getRandomValues(new Uint8Array(6));
-        inv = 'INV-R27-' + Array.from(rnd, n => chars[n % chars.length]).join('');
-      } while (bookings.some(b => b.invoiceNo === inv));
-      return inv;
-    }
     do {
-      inv = 'INV-R27-' + String(invoiceCounter).padStart(4, '0');
-      invoiceCounter++;
+      inv = 'INV-R27-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => chars[n % chars.length]).join('');
     } while (bookings.some(b => b.invoiceNo === inv));
     return inv;
   }
@@ -4842,7 +4878,7 @@
     selectedDateISO = iso;
     const d = getDayObj(iso);
     const detail = getAvailablePaxDetail(iso);
-    const lowNote = detail.effectiveAvail < 20 ? ` (Baki ${detail.effectiveAvail} pax)` : '';
+    const lowNote = detail.effectiveAvail < 20 ? ` (Baki ${formatNum(detail.effectiveAvail)} pax)` : '';
     document.getElementById('b-date').value = iso;
     document.getElementById('b-date-display').value = d ? `${d.fullDayLabel}${lowNote}` : iso;
     renderCalendar();
@@ -4866,7 +4902,7 @@
     const inf = Math.max(0, parseInt(document.getElementById('b-infant').value || '0', 10));
     const totalPax = a + c + inf;
     const totalPrice = a * pkg.priceAdult + c * pkg.priceChild; // Bayi percuma utk semua pakej
-    document.getElementById('sum-pax').textContent = totalPax;
+    document.getElementById('sum-pax').textContent = formatNum(totalPax);
     document.getElementById('sum-total').textContent = formatRM(totalPrice);
 
     document.getElementById('cal-note').classList.toggle('hidden', !selectedDateISO || !isHallClosed(selectedDateISO));
@@ -4973,6 +5009,13 @@
     showTopNoti(`Tempahan berganda ${b.invoiceNo} telah disahkan & dikira sebagai 1 keluarga (${label}).`);
   }
 
+  // "AHMAD BIN ALI" menjadi "Ahmad bin Ali". Peraturan yang sama ada dalam app.proper (schema.sql).
+  function properCase(v) {
+    return String(v || '').trim().replace(/\s+/g, ' ').toLowerCase()
+      .replace(/(^|[\s/(."-])(\p{L})/gu, (m, a, c) => a + c.toUpperCase())
+      .replace(/(\s)(Bin|Binti|Binte|A\/L|A\/P)(?=\s)/g, m => m.toLowerCase());
+  }
+
   function handleBookingReview(e) {
     e.preventDefault();
     clearFormAlert();
@@ -4980,9 +5023,9 @@
       showFormAlert('Sila pilih tarikh berbuka puasa daripada kalendar di atas.');
       return;
     }
-    const name = document.getElementById('b-name').value.trim();
+    const name = properCase(document.getElementById('b-name').value);
     const phone = document.getElementById('b-phone').value.trim();
-    const email = document.getElementById('b-email').value.trim();
+    const email = document.getElementById('b-email').value.trim().toLowerCase();
     const paxAdult = Math.max(0, parseInt(document.getElementById('b-adult').value || '0', 10));
     const paxChild = Math.max(0, parseInt(document.getElementById('b-child').value || '0', 10));
     const paxInfant = Math.max(0, parseInt(document.getElementById('b-infant').value || '0', 10));
@@ -5005,7 +5048,7 @@
 
     const detail = getAvailablePaxDetail(selectedDateISO);
     if (totalPax > detail.effectiveAvail) {
-      showFormAlert(`Maaf, baki kekosongan untuk tarikh dipilih hanya ${detail.effectiveAvail} pax.`);
+      showFormAlert(`Maaf, baki kekosongan untuk tarikh dipilih hanya ${formatNum(detail.effectiveAvail)} pax.`);
       return;
     }
 
@@ -5014,7 +5057,7 @@
 
     const pkg = getSelectedPackage();
     const payMethod = document.querySelector('input[name="payMethod"]:checked').value;
-    const notes = (document.getElementById('b-notes').value || '').trim();
+    const notes = properCase(document.getElementById('b-notes').value);
     const reqGround = document.getElementById('b-req-ground').checked;
     const floorPref = totalPax >= 10 && !reqGround && !isHallClosed(selectedDateISO) ? 'DEWAN' : 'RESTORAN';
     const totalAmount = paxAdult * pkg.priceAdult + paxChild * pkg.priceChild; // Bayi percuma
@@ -5043,7 +5086,7 @@
       <div class="kv-label">No. Telefon</div><div>${escapeHtml(phone)}</div>
       ${email ? `<div class="kv-label">Emel</div><div>${escapeHtml(email)}</div>` : ''}
       <div class="kv-label">Pakej</div><div>${escapeHtml(pkg.name)}</div>
-      <div class="kv-label">Bilangan Pax</div><div>${paxAdult} Dewasa, ${paxChild} Kanak-kanak, ${paxInfant} Bayi (Jumlah: ${totalPax})</div>
+      <div class="kv-label">Bilangan Pax</div><div>${formatNum(paxAdult)} Dewasa, ${formatNum(paxChild)} Kanak-kanak, ${formatNum(paxInfant)} Bayi (Jumlah: ${formatNum(totalPax)})</div>
       <div class="kv-label">Ruang Makan</div><div>${pendingBooking.floorPref === 'DEWAN' ? 'Dewan Izyan (Tingkat 1)' : 'Restoran (Tingkat Bawah)'}</div>
       <div class="kv-label">Kaedah Bayar</div><div>${escapeHtml(payLabel(payMethod))}</div>
       ${notes || reqGround ? `<div class="kv-label">Nota / Akses</div><div>${escapeHtml(notes)}${reqGround ? (notes ? ' &bull; ' : '') + 'Keperluan Tingkat Bawah (Restoran)' : ''}</div>` : ''}
@@ -5160,7 +5203,7 @@
         <dl class="thanks-list">
           <div><dt>No. Invois</dt><dd><strong>${inv}</strong></dd></div>
           <div><dt>Tarikh berbuka</dt><dd>${d ? escapeHtml(d.fullDayLabel) : escapeHtml(b.date)}</dd></div>
-          <div><dt>Bilangan</dt><dd>${b.paxAdult + b.paxChild + b.paxInfant} pax</dd></div>
+          <div><dt>Bilangan</dt><dd>${formatNum(b.paxAdult + b.paxChild + b.paxInfant)} pax</dd></div>
           <div><dt>Jumlah bayaran</dt><dd>${formatRM(b.totalAmount)}</dd></div>
           <div><dt>Status</dt><dd>${escapeHtml(b.status)}</dd></div>
         </dl>
@@ -5191,7 +5234,7 @@
 
   // Maklumat bayaran dengan No. Invois sebagai rujukan, dan muat naik resit selepas tempahan dihantar
   function receiptBoxHtml(b) {
-    if (b.status === 'Batal') return '';
+    if (b.status === 'Batal' || b.foc) return '';
     const inv = escapeHtml(b.invoiceNo);
     const unpaid = b.paymentStatus === 'Belum Bayar', paid = b.paymentStatus === 'Dibayar';
     const current = isAddPaxReceipt(b) ? b.addPaxReceiptName : b.mainReceiptName;
@@ -5235,6 +5278,7 @@
       const data = await readReceipt(file);
       if (DB.on) {
         b = await rpc('app_upload_receipt', { p_inv: invNo, p: { receiptName: file.name, receiptData: data } });
+        if (b.error) throw new Error(b.error);
         ownBookings.set(invNo, b);
         if (adminUserId) await dbRun(dbPull);
       } else {
@@ -5291,7 +5335,7 @@
       b.reqGround ? 'Mohon Tingkat Bawah (Warga Emas / Kerusi Roda)' : null,
       line('Nota', b.notes),
       '',
-      `*_Jumlah Bayaran: ${formatRM(b.totalAmount)} (${payLabel(b.payMethod)} - ${b.paymentStatus})_*`
+      `*_Jumlah Bayaran: ${formatRM(b.totalAmount)} (${b.foc ? 'FOC' : `${payLabel(b.payMethod)} - ${b.paymentStatus}`})_*`
     ].filter(x => x !== null).join('\n');
   }
 
@@ -5401,10 +5445,10 @@
     const d = getDayObj(b.date);
     const inv = escapeHtml(b.invoiceNo);
     const totalPax = b.paxAdult + b.paxChild + b.paxInfant;
-    const unitA = typeof b.unitAdult === 'number' ? b.unitAdult : config.priceAdult;
-    const unitC = typeof b.unitChild === 'number' ? b.unitChild : config.priceChild;
+    const unitA = b.foc ? 0 : typeof b.unitAdult === 'number' ? b.unitAdult : config.priceAdult;
+    const unitC = b.foc ? 0 : typeof b.unitChild === 'number' ? b.unitChild : config.priceChild;
     const invDate = b.createdAt ? new Date(b.createdAt).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
-    const hasProof = b.paymentStatus === 'Dibayar' || b.paymentStatus === 'Menunggu Semakan QR';
+    const hasProof = !b.foc && (b.paymentStatus === 'Dibayar' || b.paymentStatus === 'Menunggu Semakan QR');
     const notes = [(b.notes || '').trim(), b.reqGround ? 'Mohon Tingkat Bawah (Restoran)' : ''].filter(Boolean).join('. ');
     const isCash = b.payMethod === 'Cash';
     const items = [['Dewasa', b.paxAdult, unitA], ['Kanak-kanak', b.paxChild, unitC], ['Bayi', b.paxInfant, 0]].filter(x => x[1] > 0);
@@ -5428,7 +5472,7 @@
               ['No. Invois', `<b class="inv-no">${inv}</b>`],
               ['Tarikh', escapeHtml(invDate)],
               ['Tempahan', `<b class="tone-${statusTone(b.status)}">${escapeHtml(b.status)}</b>`],
-              ['Bayaran', `<b class="tone-${payTone(b.paymentStatus)}">${escapeHtml(payStatusLabel(b.paymentStatus))}</b>`]
+              ['Bayaran', `<b class="tone-${payTone(b.paymentStatus)}">${escapeHtml(payText(b))}</b>`]
             ])}
           </div>
           <div class="inv-to">
@@ -5454,20 +5498,20 @@
           </thead>
           <tbody>
             ${items.map(([label, qty, unit], i) => `
-            <tr><td class="inv-bil">${i + 1}</td><td>Bufet Ramadan, ${label}${b.packageName ? `<small>Pakej ${escapeHtml(b.packageName)}</small>` : ''}</td><td class="num">${qty}</td><td class="num">${unit > 0 ? formatRM(unit) : 'Percuma'}</td><td class="num">${formatRM(qty * unit)}</td></tr>`).join('')}
+            <tr><td class="inv-bil">${i + 1}</td><td>Bufet Ramadan, ${label}${b.packageName ? `<small>Pakej ${escapeHtml(b.packageName)}</small>` : ''}</td><td class="num">${formatNum(qty)}</td><td class="num">${unit > 0 ? formatRM(unit) : 'Percuma'}</td><td class="num">${formatRM(qty * unit)}</td></tr>`).join('')}
           </tbody>
         </table>
 
         <div class="inv-end">
           <div class="inv-pay">
             <h4>Maklumat bayaran</h4>
-            <span>Kaedah: ${isCash ? 'Tunai di kaunter' : 'DuitNow QR'}</span>
-            ${!isCash && config.accountDetails ? `<span>${escapeHtml(config.accountDetails)}</span>` : ''}
-            ${isCash ? '' : `<span>Rujukan: ${inv}</span>`}
+            <span>${b.foc ? 'FOC (percuma, tidak perlu bayar)' : `Kaedah: ${isCash ? 'Tunai di kaunter' : 'DuitNow QR'}`}</span>
+            ${!isCash && !b.foc && config.accountDetails ? `<span>${escapeHtml(config.accountDetails)}</span>` : ''}
+            ${isCash || b.foc ? '' : `<span>Rujukan: ${inv}</span>`}
             <div class="no-print">${hasProof ? renderPaymentProofHover(b) : ''}</div>
           </div>
           <dl class="inv-total">
-            <div><dt>Jumlah pax</dt><dd>${totalPax}</dd></div>
+            <div><dt>Jumlah pax</dt><dd>${formatNum(totalPax)}</dd></div>
             <div class="grand"><dt>Jumlah bayaran</dt><dd>${formatRM(b.totalAmount)}</dd></div>
           </dl>
         </div>
@@ -5485,6 +5529,10 @@
       </div>
     `;
   }
+
+  // FOC: jemputan yang tidak perlu membayar. Harga pakej asal disimpan supaya FOC boleh dibatalkan.
+  function payText(b) { return b.foc ? 'FOC' : payStatusLabel(b.paymentStatus); }
+  function methodText(b) { return b.foc ? 'FOC' : payLabel(b.payMethod); }
 
   function statusTone(s) {
     return { 'Disahkan': 'ok', 'Batal': 'bad', 'KIV': 'kiv' }[s] || 'wait';
@@ -5534,7 +5582,7 @@
       return;
     }
 
-    const canEdit = b.status !== 'Batal' && !isDateClosed(b.date);
+    const canEdit = b.status !== 'Batal' && !b.foc && !isDateClosed(b.date); // FOC: hanya Pak Tam boleh menambah pax
     wrap.innerHTML = `
       ${renderInvoiceCard(b)}
       ${receiptBoxHtml(b)}
@@ -5609,7 +5657,7 @@
     const addPrice = addA * unitA + addC * unitC;
     const paxTxt = document.getElementById('up-add-pax-txt');
     const priceTxt = document.getElementById('up-add-price-txt');
-    if (paxTxt) paxTxt.textContent = `+${addTot} pax (+${addA}D, +${addC}K, +${addI}B)`;
+    if (paxTxt) paxTxt.textContent = `+${formatNum(addTot)} pax (+${addA}D, +${addC}K, +${addI}B)`;
     if (priceTxt) priceTxt.textContent = formatRM(addPrice);
   }
 
@@ -5641,7 +5689,7 @@
     const avail = DB.on ? Infinity : getEffectiveAvailablePax(b.date, b.invoiceNo); // dalam talian: pelayan yang menyemak
     if (newTotal > avail) {
       msgEl.className = 'alert alert-danger';
-      msgEl.textContent = `Melebihi had harian / kapasiti meja. Baki maksimum untuk tarikh ini ialah ${avail} pax.`;
+      msgEl.textContent = `Melebihi had harian / kapasiti meja. Baki maksimum untuk tarikh ini ialah ${formatNum(avail)} pax.`;
       msgEl.classList.remove('hidden');
       return;
     }
@@ -5663,6 +5711,7 @@
       const addReceiptDataUrl = await readReceipt(receiptFile);
       if (DB.on) {
         const saved = await rpc('app_add_pax', { p_inv: invNo, p: { paxAdult: na, paxChild: nc, paxInfant: ni, receiptName: receiptFile ? receiptFile.name : '', receiptData: addReceiptDataUrl } });
+        if (saved.error) throw new Error(saved.error);
         ownBookings.set(invNo, saved);
         b = saved;
         if (adminUserId) dbRun(dbPull); else refreshPublic();
@@ -5702,7 +5751,7 @@
     }
     renderCalendar();
     updatePaxNotiBadge();
-    showTopNoti(`Penambahan pax untuk ${invNo} berjaya disimpan (+${newTotal - oldTotal} pax, ${formatRM(addPrice)}).`);
+    showTopNoti(`Penambahan pax untuk ${invNo} berjaya disimpan (+${formatNum(newTotal - oldTotal)} pax, ${formatRM(addPrice)}).`);
 
     const wrap = document.getElementById('trace-result');
     const dObj = getDayObj(b.date);
@@ -5715,8 +5764,8 @@
           <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>No. Invois:</span><strong>${escapeHtml(b.invoiceNo)}</strong></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Nama:</span><strong>${escapeHtml(b.name)}</strong></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Tarikh:</span><strong>${dObj ? escapeHtml(dObj.fullDayLabel) : escapeHtml(b.date)}</strong></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Penambahan Pax:</span><strong style="color:var(--ok);">+${newTotal - oldTotal} pax</strong></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Jumlah Pax Terkini:</span><strong>${newTotal} pax (${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)})</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Penambahan Pax:</span><strong style="color:var(--ok);">+${formatNum(newTotal - oldTotal)} pax</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Jumlah Pax Terkini:</span><strong>${formatNum(newTotal)} pax (${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)})</strong></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Harga Penambahan:</span><strong style="color:var(--brand);">${formatRM(addPrice)}</strong></div>
           ${receiptFile ? `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Resit Dimuat Naik:</span><strong>${escapeHtml(receiptFile.name)}</strong></div>` : ''}
         </div>
@@ -5738,10 +5787,10 @@
   function notiInfo(n) {
     const day = iso => { const d = getDayObj(iso); return d ? d.fullDayLabel : iso; };
     const by = n.changedBy || 'Pelanggan';
-    if (n.type === 'baru') return { label: 'Tempahan Baharu', icon: '&#127869;', cls: 'badge-ok', text: `${n.newPax} pax untuk ${day(n.date)}` };
+    if (n.type === 'baru') return { label: 'Tempahan Baharu', icon: '&#127869;', cls: 'badge-ok', text: `${formatNum(n.newPax)} pax untuk ${day(n.date)}` };
     if (n.type === 'resit') return { label: 'Resit Diterima', icon: '&#128206;', cls: 'badge-ok', text: `Resit bayaran dimuat naik untuk ${day(n.date)}` };
-    if (n.type === 'tarikh') return { label: 'Perubahan Tarikh', icon: '&#128197;', cls: 'badge-warn', text: `${day(n.oldDate)} kepada ${day(n.date)} (${n.newPax} pax), oleh ${by}` };
-    return { label: 'Perubahan Pax', icon: '&#128276;', cls: 'badge-warn', text: `${n.oldPax} pax kepada ${n.newPax} pax (${n.delta > 0 ? '+' : ''}${n.delta}) untuk ${day(n.date)}, oleh ${by}` };
+    if (n.type === 'tarikh') return { label: 'Perubahan Tarikh', icon: '&#128197;', cls: 'badge-warn', text: `${day(n.oldDate)} kepada ${day(n.date)} (${formatNum(n.newPax)} pax), oleh ${by}` };
+    return { label: 'Perubahan Pax', icon: '&#128276;', cls: 'badge-warn', text: `${formatNum(n.oldPax)} pax kepada ${formatNum(n.newPax)} pax (${n.delta > 0 ? '+' : ''}${n.delta}) untuk ${day(n.date)}, oleh ${by}` };
   }
 
   function updatePaxNotiBadge() {
@@ -6118,9 +6167,14 @@
     }
   }
 
-  function populateAdminDateSelects() {
+  // Contoh: "Isnin, 8 Feb 2027 (Jumlah: 8 pax)"
+  function dateOptionText(d) {
     const note = { luar: ', luar tarikh operasi', kedai: ', kedai tutup', dewan: ', dewan tutup', buka: '' };
-    const text = new Map(RAMADAN_DAYS.map(d => [d.iso, `${d.label} (Jumlah: ${getBookedPaxForDate(d.iso)} pax${note[dayState(d.iso)]})`]));
+    return `${d.fullDayLabel} (Jumlah: ${formatNum(getBookedPaxForDate(d.iso))} pax${note[dayState(d.iso)]})`;
+  }
+
+  function populateAdminDateSelects() {
+    const text = new Map(RAMADAN_DAYS.map(d => [d.iso, dateOptionText(d)]));
     ['f-date', 'daily-date-select', 'seating-date-select'].forEach(id => {
       const sel = document.getElementById(id);
       if (!sel.querySelector('option[value^="2027"]')) {
@@ -6236,7 +6290,7 @@
     document.getElementById('report-day-title').textContent = `Laporan ${d.fullDayLabel}`;
     document.getElementById('report-day-body').innerHTML = `
       <div class="kv-list" style="margin-bottom:14px;">
-        <div class="kv-label">Jumlah Pax</div><div><strong>${formatNum(r.pax)} pax</strong> (${r.a} dewasa, ${r.c} kanak-kanak, ${r.inf} bayi)</div>
+        <div class="kv-label">Jumlah Pax</div><div><strong>${formatNum(r.pax)} pax</strong> (${formatNum(r.a)} dewasa, ${formatNum(r.c)} kanak-kanak, ${formatNum(r.inf)} bayi)</div>
         <div class="kv-label">Jualan Kasar</div><div><strong>${formatRM(r.kasar)}</strong></div>
         <div class="kv-label">SST (6%)</div><div>${formatRM(r.sst)}</div>
         <div class="kv-label">Jualan Bersih</div><div><strong class="tone-ok">${formatRM(r.bersih)}</strong></div>
@@ -6286,7 +6340,7 @@
     ).join('');
     return `
       <div class="pager-bar no-print">
-        <span>Memaparkan ${startIdx + 1}–${Math.min(startIdx + PAGE_SIZE, totalItems)} daripada ${totalItems} rekod</span>
+        <span>Memaparkan ${startIdx + 1}–${Math.min(startIdx + PAGE_SIZE, totalItems)} daripada ${formatNum(totalItems)} rekod</span>
         <div class="actions-compact">
           <button type="button" class="btn btn-secondary btn-xs" ${currentPage <= 1 ? 'disabled' : ''} onclick="${setterExpr}(${currentPage - 1})">&larr; Sebelumnya</button>
           ${numsHtml}
@@ -6334,7 +6388,7 @@
       <div class="table-wrap">
         <table class="stack-sm">
           <thead>
-            <tr><th>Pelanggan</th><th>Tarikh</th><th>Pax</th><th>Meja</th><th class="num">Jumlah</th><th>Status</th><th>Bayaran</th><th></th></tr>
+            <tr><th>Pelanggan</th><th>Tarikh</th><th class="cell-pax">Pax</th><th>Meja</th><th class="num">Jumlah</th><th>Status</th><th></th></tr>
           </thead>
           <tbody>
             ${pageList.map(b => {
@@ -6342,12 +6396,11 @@
               return `
                 <tr class="${b.status === 'Batal' ? 'row-off' : ''}">
                   ${customerCell(b)}
-                  <td data-label="Tarikh"><strong>${d ? escapeHtml(d.shortLabel) : escapeHtml(b.date)}</strong><div class="cell-sub">${d ? `${d.ramadanDay} Ramadan` : ''}</div></td>
-                  <td data-label="Pax"><strong>${b.paxAdult + b.paxChild + b.paxInfant}</strong><div class="cell-sub">${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)}</div>${renderBabyChairBtn(b)}</td>
+                  <td data-label="Tarikh"><strong class="cell-date">${escapeHtml(d ? d.recordLabel : b.date)}</strong></td>
+                  <td data-label="Pax" class="cell-pax"><strong>${formatNum(b.paxAdult + b.paxChild + b.paxInfant)}</strong><div class="cell-sub">${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)}</div>${renderBabyChairBtn(b)}</td>
                   <td data-label="Meja">${floorSwitch(b)}<div class="cell-sub">${b.tableNo ? escapeHtml(b.tableNo) : 'Belum ada meja'}</div></td>
-                  <td data-label="Jumlah" class="num"><strong>${formatRM(b.totalAmount)}</strong><div class="cell-sub">${escapeHtml(payLabel(b.payMethod))}</div>${renderPaymentProofHover(b)}</td>
-                  <td data-label="Status">${statusSelect(b)}</td>
-                  <td data-label="Bayaran">${b.status === 'Batal' ? '<span class="muted">-</span>' : paySelect(b)}</td>
+                  <td data-label="Jumlah" class="num"><strong>${formatRM(b.totalAmount)}</strong><div class="cell-sub">${escapeHtml(methodText(b))}</div>${b.foc ? '' : renderPaymentProofHover(b)}</td>
+                  <td data-label="Status" class="cell-status"><div class="status-stack">${statusSelect(b)}${b.status === 'Batal' ? '' : payButton(b)}</div></td>
                   <td class="cell-actions">${rowActions(b, true)}</td>
                 </tr>
               `;
@@ -6359,36 +6412,140 @@
     `;
   }
 
-  function openEditBookingModal(invNo) {
-    const b = findBooking(invNo);
-    if (!b) return;
-    document.getElementById('edit-booking-title').textContent = `Ubah Tempahan (${b.invoiceNo})`;
-    document.getElementById('eb-inv').value = b.invoiceNo;
-    document.getElementById('eb-name').value = b.name;
-    document.getElementById('eb-phone').value = b.phone;
-    document.getElementById('eb-email').value = b.email;
-    document.getElementById('eb-date').innerHTML = RAMADAN_DAYS.map(d =>
-      `<option value="${d.iso}" ${d.iso === b.date ? 'selected' : ''}>${d.label} (${d.ramadanDay} Ram)${isDayOff(d.iso) ? ' - tutup' : ''}</option>`
-    ).join('');
-    document.getElementById('eb-adult').value = b.paxAdult;
-    document.getElementById('eb-child').value = b.paxChild;
-    document.getElementById('eb-infant').value = b.paxInfant;
-    document.getElementById('eb-status').value = b.status;
-    document.getElementById('eb-paystatus').value = b.paymentStatus;
-    document.getElementById('eb-family').value = b.familyGroup || '';
+  // Borang yang sama digunakan untuk menambah (b kosong) dan mengubah rekod
+  function fillBookingModal(b) {
+    const isNew = !b;
+    const offer = getOfferPackage();
+    const v = b || { invoiceNo: '', name: '', phone: '', email: '', date: '', paxAdult: 1, paxChild: 0, paxInfant: 0, status: 'Disahkan', paymentStatus: 'Belum Bayar' };
+    const set = (id, val) => { document.getElementById(id).value = val; };
+    document.getElementById('edit-booking-title').textContent = isNew ? 'Tambah Rekod Tempahan' : `Ubah Tempahan (${b.invoiceNo})`;
+    document.getElementById('eb-submit').textContent = isNew ? 'Tambah Rekod' : 'Simpan Perubahan';
+    document.getElementById('eb-submit').disabled = false;
+    document.getElementById('eb-new-fields').classList.toggle('hidden', !isNew);
+    document.querySelector('#eb-status option[value="Batal"]').disabled = isNew;
+    document.getElementById('eb-date').innerHTML = (isNew ? '<option value="">Pilih tarikh</option>' : '')
+      + RAMADAN_DAYS.map(d => `<option value="${d.iso}">${dateOptionText(d)}</option>`).join('');
+    document.getElementById('eb-package').innerHTML = (config.packages || []).filter(isPackageCurrentlyActive)
+      .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (Dewasa ${formatRM(p.priceAdult)})</option>`).join('');
+    set('eb-package', offer.id);
+    set('eb-method', 'QR');
+    set('eb-notes', '');
+    set('eb-inv', v.invoiceNo);
+    set('eb-name', v.name);
+    set('eb-phone', v.phone);
+    set('eb-email', v.email || '');
+    set('eb-date', v.date);
+    set('eb-adult', v.paxAdult);
+    set('eb-child', v.paxChild);
+    set('eb-infant', v.paxInfant);
+    set('eb-status', v.status);
+    set('eb-paystatus', v.paymentStatus);
+    set('eb-family', v.familyGroup || '');
+    setEbFoc(!!v.foc);
     document.getElementById('eb-err').classList.add('hidden');
     document.getElementById('edit-booking-modal').classList.remove('hidden');
+  }
+
+  function openEditBookingModal(invNo) {
+    const b = findBooking(invNo);
+    if (b) fillBookingModal(b);
+  }
+
+  function openAddBookingModal() {
+    fillBookingModal(null);
+    document.getElementById('eb-name').focus();
+  }
+
+  function setEbFoc(on) {
+    const pay = document.getElementById('eb-paystatus'), b = findBooking(document.getElementById('eb-inv').value);
+    document.getElementById('eb-foc').setAttribute('aria-pressed', on);
+    document.getElementById('eb-foc-note').textContent = on ? 'Jemputan, tidak perlu bayar.' : '';
+    // FOC disimpan sebagai selesai dibayar (RM 0). Jika dibatalkan, bayaran perlu dikutip semula.
+    if (on) pay.value = 'Dibayar';
+    else if (pay.disabled) pay.value = b && !b.foc ? b.paymentStatus : 'Belum Bayar';
+    pay.disabled = on;
+    document.getElementById('eb-method').disabled = on;
+    updateEbTotal();
+  }
+
+  function isEbFoc() {
+    return document.getElementById('eb-foc').getAttribute('aria-pressed') === 'true';
+  }
+
+  // Kekalkan harga pakej asal pelanggan (cth: Tempahan Awal). Rekod baharu ikut pakej yang dipilih.
+  function getEbUnits() {
+    const b = findBooking(document.getElementById('eb-inv').value);
+    if (!b) {
+      const id = document.getElementById('eb-package').value;
+      const pkg = (config.packages || []).find(p => p.id === id) || getOfferPackage();
+      return { pkg, unitA: pkg.priceAdult, unitC: pkg.priceChild };
+    }
+    return {
+      unitA: typeof b.unitAdult === 'number' ? b.unitAdult : config.priceAdult,
+      unitC: typeof b.unitChild === 'number' ? b.unitChild : config.priceChild
+    };
+  }
+
+  function updateEbTotal() {
+    const n = id => Math.max(0, parseInt(document.getElementById(id).value || '0', 10));
+    const { unitA, unitC } = getEbUnits();
+    document.getElementById('eb-total').textContent = `Jumlah: ${formatRM(isEbFoc() ? 0 : n('eb-adult') * unitA + n('eb-child') * unitC)}`;
+  }
+
+  async function addBookingRecord(f) {
+    const btn = document.getElementById('eb-submit'), val = id => document.getElementById(id).value;
+    const { pkg } = getEbUnits();
+    const p = {
+      name: properCase(val('eb-name')), phone: val('eb-phone').trim(), email: val('eb-email').trim().toLowerCase(), notes: properCase(val('eb-notes')),
+      date: f.date, paxAdult: f.na, paxChild: f.nc, paxInfant: f.ni,
+      packageId: pkg.id, payMethod: val('eb-method'), paymentStatus: val('eb-paystatus'), status: f.status,
+      familyGroup: val('eb-family').trim(), foc: isEbFoc()
+    };
+    if (!isValidPhone(p.phone)) throw new Error('No. telefon tidak sah. Contoh yang betul: 0123456789.');
+    let b;
+    btn.disabled = true; // elak klik dua kali
+    try {
+      if (DB.on) {
+        b = await rpc('app_admin_add', { p_token: DB.token, p });
+        await dbRun(dbPull);
+      } else {
+        const { packageId, ...rest } = p;
+        const tot = f.na + f.nc + f.ni;
+        b = {
+          invoiceNo: generateUniqueInvoice(), ...rest, packageName: pkg.name, unitAdult: pkg.priceAdult, unitChild: pkg.priceChild, unitInfant: 0,
+          babyChairs: 0, totalAmount: p.foc ? 0 : f.na * pkg.priceAdult + f.nc * pkg.priceChild,
+          mainReceiptName: '', tableNo: '', floorPref: tot >= 10 && !isHallClosed(f.date) ? 'DEWAN' : 'RESTORAN', reqGround: false,
+          checkedIn: false, checkedInTime: '', createdAt: new Date().toISOString()
+        };
+        bookings.unshift(b);
+        if (!saveState()) {
+          bookings.shift();
+          throw new Error('Rekod gagal disimpan. Storan pelayar penuh.');
+        }
+      }
+    } finally {
+      btn.disabled = false;
+    }
+    closeEditBookingModal();
+    // Rekod baharu berada di atas senarai, jadi kosongkan penapis supaya ia kelihatan
+    document.getElementById('f-search').value = '';
+    document.getElementById('f-status').value = 'ALL';
+    document.getElementById('f-date').value = 'ALL';
+    bookingsPage = 1;
+    renderCalendar();
+    refreshAllAdminPanels();
+    showTopNoti(`Rekod ${b.invoiceNo} (${b.name}) berjaya ditambah.`);
   }
 
   function closeEditBookingModal() {
     document.getElementById('edit-booking-modal').classList.add('hidden');
   }
 
-  function saveEditedBooking(e) {
+  async function saveEditedBooking(e) {
     e.preventDefault();
     const invNo = document.getElementById('eb-inv').value;
     const b = findBooking(invNo);
-    if (!b) return;
+    if (invNo && !b) return;
     const errEl = document.getElementById('eb-err');
     const na = Math.max(0, parseInt(document.getElementById('eb-adult').value || '0', 10));
     const nc = Math.max(0, parseInt(document.getElementById('eb-child').value || '0', 10));
@@ -6403,15 +6560,25 @@
       return;
     }
 
-    const oldTotal = b.paxAdult + b.paxChild + b.paxInfant;
-    const needsSpace = tot > oldTotal || newDate !== b.date || b.status === 'Batal';
+    const oldTotal = b ? b.paxAdult + b.paxChild + b.paxInfant : 0;
+    const needsSpace = !b || tot > oldTotal || newDate !== b.date || b.status === 'Batal';
     if (newStatus !== 'Batal' && needsSpace) {
-      const avail = getEffectiveAvailablePax(newDate, b.invoiceNo);
+      const avail = getEffectiveAvailablePax(newDate, invNo || null);
       if (tot > avail) {
-        errEl.textContent = `Melebihi kekosongan. Baki maksimum untuk tarikh ini ialah ${avail} pax.`;
+        errEl.textContent = `Melebihi kekosongan. Baki maksimum untuk tarikh ini ialah ${formatNum(avail)} pax.`;
         errEl.classList.remove('hidden');
         return;
       }
+    }
+
+    if (!b) {
+      try {
+        await addBookingRecord({ date: newDate, na, nc, ni, status: newStatus });
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+      return;
     }
 
     const oldDate = b.date;
@@ -6427,10 +6594,9 @@
     b.paxAdult = na;
     b.paxChild = nc;
     b.paxInfant = ni;
-    // Kekalkan harga pakej asal pelanggan (cth: Early Bird)
-    const unitA = typeof b.unitAdult === 'number' ? b.unitAdult : config.priceAdult;
-    const unitC = typeof b.unitChild === 'number' ? b.unitChild : config.priceChild;
-    if (tot !== oldTotal || na * unitA + nc * unitC !== b.totalAmount) b.totalAmount = na * unitA + nc * unitC;
+    const { unitA, unitC } = getEbUnits();
+    if (isEbFoc()) b.foc = true; else delete b.foc;
+    b.totalAmount = b.foc ? 0 : na * unitA + nc * unitC;
     b.status = newStatus;
     b.paymentStatus = document.getElementById('eb-paystatus').value;
     b.familyGroup = document.getElementById('eb-family').value.trim();
@@ -6499,10 +6665,23 @@
       ${['Menunggu Pengesahan', 'Disahkan', 'KIV', 'Batal'].map(s => `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}</select>`;
   }
 
-  function paySelect(b) {
+  const PAY_STEPS = ['Belum Bayar', 'Menunggu Semakan QR', 'Dibayar'];
+
+  // Setiap klik menukar status bayaran kepada yang seterusnya, kemudian kembali ke awal
+  function nextPayStatus(s) {
+    return PAY_STEPS[(PAY_STEPS.indexOf(s) + 1) % PAY_STEPS.length];
+  }
+
+  function payButton(b) {
+    if (b.foc) return '<span class="pay-btn pay-foc" title="Jemputan, tidak perlu bayar. Tukar di Ubah tempahan.">FOC</span>';
     const inv = escapeHtml(b.invoiceNo);
-    return `<select class="st-select tone-${payTone(b.paymentStatus)}" aria-label="Status bayaran ${inv}" onchange="setPaymentStatus('${inv}', this.value)">
-      ${['Belum Bayar', 'Menunggu Semakan QR', 'Dibayar'].map(s => `<option value="${s}" ${s === b.paymentStatus ? 'selected' : ''}>${payStatusLabel(s)}</option>`).join('')}</select>`;
+    const now = escapeHtml(payStatusLabel(b.paymentStatus)), next = payStatusLabel(nextPayStatus(b.paymentStatus));
+    return `<button type="button" class="pay-btn pay-${payTone(b.paymentStatus)}" title="Klik untuk tukar kepada ${next}" aria-label="Status bayaran ${inv}: ${now}. Klik untuk tukar kepada ${next}" onclick="cyclePaymentStatus('${inv}')">${now}</button>`;
+  }
+
+  function cyclePaymentStatus(invNo) {
+    const b = findBooking(invNo);
+    if (b) setPaymentStatus(invNo, nextPayStatus(b.paymentStatus));
   }
 
   // Warna R / D ikut meja sebenar. Tiada meja, tiada warna.
@@ -6535,7 +6714,7 @@
     const b = findBooking(inv);
     if (!b || adminRole !== 'pemilik') return;
     const d = getDayObj(b.date);
-    if (!confirm(`Padam tempahan ${b.name} (${inv}), ${b.paxAdult + b.paxChild + b.paxInfant} pax pada ${d ? d.fullDayLabel : b.date}?\n\nRekod dan resitnya akan hilang dan tidak boleh dikembalikan. Untuk menyimpan rekod, tukar status kepada Batal.`)) return;
+    if (!confirm(`Padam tempahan ${b.name} (${inv}), ${formatNum(b.paxAdult + b.paxChild + b.paxInfant)} pax pada ${d ? d.fullDayLabel : b.date}?\n\nRekod dan resitnya akan hilang dan tidak boleh dikembalikan. Untuk menyimpan rekod, tukar status kepada Batal.`)) return;
     bookings = bookings.filter(x => x.invoiceNo !== inv);
     paxNotifications = paxNotifications.filter(n => n.invoiceNo !== inv);
     DB.receipts.delete(inv);
@@ -6570,7 +6749,7 @@
     if (b.status === 'Batal' && newStatus !== 'Batal') {
       const avail = getEffectiveAvailablePax(b.date, b.invoiceNo);
       if (b.paxAdult + b.paxChild + b.paxInfant > avail) {
-        showTopNoti(`${invNo} tidak boleh diaktifkan semula. Baki tarikh ini hanya ${avail} pax.`, 'warn');
+        showTopNoti(`${invNo} tidak boleh diaktifkan semula. Baki tarikh ini hanya ${formatNum(avail)} pax.`, 'warn');
         renderAdminBookings();
         return;
       }
@@ -6623,7 +6802,7 @@
       <div class="table-wrap">
         <table class="stack-sm">
           <thead>
-            <tr><th>Pelanggan</th><th>Hadir</th><th>Pax</th><th>Meja</th><th>Status</th><th>Bayaran</th><th class="no-print"></th></tr>
+            <tr><th>Pelanggan</th><th>Hadir</th><th class="cell-pax">Pax</th><th>Meja</th><th>Status</th><th>Bayaran</th><th class="no-print"></th></tr>
           </thead>
           <tbody>
             ${dailyPageList.map(b => `
@@ -6635,10 +6814,10 @@
                     <span class="${b.checkedIn ? 'tone-ok' : 'muted'}">${b.checkedIn ? escapeHtml(b.checkedInTime) : 'Belum'}</span>
                   </label>
                 </td>
-                <td data-label="Pax"><strong>${b.paxAdult + b.paxChild + b.paxInfant}</strong><div class="cell-sub">${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)}</div>${renderBabyChairBtn(b)}</td>
+                <td data-label="Pax" class="cell-pax"><strong>${formatNum(b.paxAdult + b.paxChild + b.paxInfant)}</strong><div class="cell-sub">${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)}</div>${renderBabyChairBtn(b)}</td>
                 <td data-label="Meja">${floorSwitch(b)}<div class="cell-sub">${b.tableNo ? `<strong>${escapeHtml(b.tableNo)}</strong>` : 'Belum ada meja'}</div></td>
                 <td data-label="Status"><b class="tone-${statusTone(b.status)}">${escapeHtml(b.status)}</b></td>
-                <td data-label="Bayaran"><b class="tone-${payTone(b.paymentStatus)}">${escapeHtml(payStatusLabel(b.paymentStatus))}</b></td>
+                <td data-label="Bayaran"><b class="tone-${payTone(b.paymentStatus)}">${escapeHtml(payText(b))}</b></td>
                 <td class="cell-actions no-print">${rowActions(b)}</td>
               </tr>
             `).join('')}
@@ -6864,7 +7043,7 @@
             return bTables.length <= 1 || bTables[0] === t.id;
           })
         : false;
-      const paxLabel = info ? `${totalAssignedPax} pax` : `${t.cap}p`;
+      const paxLabel = info ? `${formatNum(totalAssignedPax)} pax` : `${t.cap}p`;
       const nameInvLabel = info
         ? info.bookings.map(b => formatTableShortName(b.name)).join(', ')
         : '';
@@ -6926,8 +7105,8 @@
     bar.classList.remove('hidden');
     bar.innerHTML = `
       <div>
-        <div style="font-weight:800;font-size:14px;">&#9998; Mod Ubah Meja Terus pada Pelan — ${escapeHtml(b.invoiceNo)} (${escapeHtml(b.name)} &bull; ${pax} pax)</div>
-        <div style="font-size:12px;opacity:0.92;">Klik kad meja pada pelan di bawah. Dipilih: <strong>${escapeHtml(pickedList)}</strong> (Kapasiti: ${pickedCap} pax)</div>
+        <div style="font-weight:800;font-size:14px;">&#9998; Mod Ubah Meja Terus pada Pelan — ${escapeHtml(b.invoiceNo)} (${escapeHtml(b.name)} &bull; ${formatNum(pax)} pax)</div>
+        <div style="font-size:12px;opacity:0.92;">Klik kad meja pada pelan di bawah. Dipilih: <strong>${escapeHtml(pickedList)}</strong> (Kapasiti: ${formatNum(pickedCap)} pax)</div>
       </div>
       <div class="actions-compact">
         <button type="button" class="btn btn-xs ${editingSeatSplitMode ? 'btn-gold' : 'btn-secondary'}" onclick="toggleSeatSplitMode()">
@@ -7062,8 +7241,8 @@
     const capD = config.capDewan || 240;
     const restStatEl = document.getElementById('restoran-cap-stat');
     const dewanStatEl = document.getElementById('dewan-cap-stat');
-    if (restStatEl) restStatEl.textContent = `Jumlah Pax: ${restPax} / ${capR}`;
-    if (dewanStatEl) dewanStatEl.textContent = `Jumlah Pax: ${dewanPax} / ${capD}`;
+    if (restStatEl) restStatEl.textContent = `Jumlah Pax: ${formatNum(restPax)} / ${formatNum(capR)}`;
+    if (dewanStatEl) dewanStatEl.textContent = `Jumlah Pax: ${formatNum(dewanPax)} / ${formatNum(capD)}`;
 
     // Populate Family Linker dropdowns (supports 2 or more fields)
     const famOpts = `<option value="">-- Pilih Invois --</option>` + dayBookings.map(b =>
@@ -7121,7 +7300,7 @@
                   ${b.familyGroup ? `<br><span class="badge badge-family">${escapeHtml(b.familyGroup)}</span>` : ''}
                   ${isGroundPriority(b) ? `<br><span class="badge badge-priority">&#9855; Bawah</span>` : ''}
                 </td>
-                <td class="num"><strong>${b.paxAdult + b.paxChild + b.paxInfant} pax</strong> <span class="muted">(${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)})</span></td>
+                <td class="num"><strong>${formatNum(b.paxAdult + b.paxChild + b.paxInfant)} pax</strong> <span class="muted">(${formatPaxBreakdown(b.paxAdult, b.paxChild, b.paxInfant)})</span></td>
                 <td>
                   ${floorSwitch(b)}
                 </td>
@@ -7565,7 +7744,7 @@
     const assignable = dayBookings.filter(b => !currentInvs.has(b.invoiceNo));
     const totalPaxOnTable = info ? info.bookings.reduce((s, b) => s + b.paxAdult + b.paxChild + b.paxInfant, 0) : 0;
 
-    let html = `<div class="muted" style="margin-bottom:10px;">Pax Semasa di Meja ${tableId}: <strong>${totalPaxOnTable} / ${t.cap} pax</strong></div>`;
+    let html = `<div class="muted" style="margin-bottom:10px;">Pax Semasa di Meja ${tableId}: <strong>${totalPaxOnTable} / ${formatNum(t.cap)} pax</strong></div>`;
 
     if (info && info.bookings.length > 0) {
       html += info.bookings.map(b => {
@@ -7575,7 +7754,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div>
                 <button type="button" class="inv-link-btn" onclick="closeTableModal(); openReceiptModal('${escapeHtml(b.invoiceNo)}')">${escapeHtml(b.invoiceNo)}</button>
-                &bull; <strong>${escapeHtml(b.name)}</strong> (${tot} pax)
+                &bull; <strong>${escapeHtml(b.name)}</strong> (${formatNum(tot)} pax)
                 ${b.familyGroup ? `<span class="badge badge-family" style="margin-left:4px;">${escapeHtml(b.familyGroup)}</span>` : ''}
                 ${isGroundPriority(b) ? `<span class="badge badge-priority" style="margin-left:4px;">&#9855; Bawah</span>` : ''}
               </div>
@@ -7635,7 +7814,7 @@
       return s + (tbl ? tbl.cap : 0);
     }, 0);
     if (totalCap < bPax) {
-      showTopNoti(`Kapasiti gabungan (${totalCap} pax) masih tidak mencukupi untuk ${bPax} pax. Sila pilih meja tambahan.`, 'warn');
+      showTopNoti(`Kapasiti gabungan (${formatNum(totalCap)} pax) masih tidak mencukupi untuk ${formatNum(bPax)} pax. Sila pilih meja tambahan.`, 'warn');
       return;
     }
     b.tableNo = chosenIds.join(', ');
@@ -7644,7 +7823,7 @@
     renderAdminBookings();
     renderDailyList();
     renderCalendar();
-    showTopNoti(`${invNo} (${bPax} pax) ditukar ke gabungan meja ${b.tableNo}.`);
+    showTopNoti(`${invNo} (${formatNum(bPax)} pax) ditukar ke gabungan meja ${b.tableNo}.`);
     openTableModal(primaryTableId);
   }
 
@@ -7664,13 +7843,13 @@
           .filter(nt => nt && !assignMap[nt.id]);
         const wrap = document.getElementById('second-table-picker-wrap');
         if (!wrap || freeNeighbors.length === 0) {
-          showTopNoti(`Tempahan ${invNo} (${bPax} pax) melebihi kapasiti meja ${tableId} (${t.cap} pax) dan tiada meja kedua kosong bersebelahan.`, 'warn');
+          showTopNoti(`Tempahan ${invNo} (${formatNum(bPax)} pax) melebihi kapasiti meja ${tableId} (${formatNum(t.cap)} pax) dan tiada meja kedua kosong bersebelahan.`, 'warn');
           return;
         }
         wrap.innerHTML = `
           <div style="margin-top:12px;padding:10px;border:1px solid #fcd34d;background:#fefce8;border-radius:8px;font-size:12px;">
             <div style="font-weight:700;color:#854d0e;margin-bottom:6px;">
-              ${escapeHtml(b.name)} (${bPax} pax) melebihi kapasiti ${tableId} (${t.cap} pax). Pilih Meja Kedua bersebelahan:
+              ${escapeHtml(b.name)} (${formatNum(bPax)} pax) melebihi kapasiti ${tableId} (${formatNum(t.cap)} pax). Pilih Meja Kedua bersebelahan:
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
               ${freeNeighbors.map(nt => `
