@@ -1912,7 +1912,9 @@
     .inv-to:nth-child(3)::after { content: ''; position: absolute; top: -1px; left: 100%; width: 28px; border-top: 1px solid #cfcabd; }
     .inv-table { border: 1px solid #cfcabd; }
     .inv-table th { background: #0f3524; color: #fff; font-size: 12px; font-weight: 600; padding: 9px 12px; border: 0; white-space: normal; }
-    .inv-table th.num { white-space: nowrap; }
+    .inv-table th.num { white-space: nowrap; text-align: right; }
+    .inv-table th.inv-item { text-align: left; }
+    .inv-table th.inv-pax { text-align: center; }
     .inv-table th i { font-style: normal; }
     .inv-table td { padding: 10px 12px; border-bottom: 1px solid #e4dfd3; }
     .inv-table tr:hover td { background: none; }
@@ -5537,7 +5539,7 @@
 
         <table class="inv-table">
           <thead>
-            <tr><th class="inv-bil">Bil.</th><th>Perkara</th><th class="num">Pax</th><th class="num">Harga<i> seunit</i></th><th class="num">Jumlah</th></tr>
+            <tr><th class="inv-bil">Bil.</th><th class="inv-item">Perkara</th><th class="num inv-pax">Pax</th><th class="num">Harga<i> seunit</i></th><th class="num">Jumlah</th></tr>
           </thead>
           <tbody>
             ${items.map(([label, qty, unit], i) => `
