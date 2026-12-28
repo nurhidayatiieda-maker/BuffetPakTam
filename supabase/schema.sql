@@ -125,6 +125,18 @@ insert into app.settings (id, data) values (1, '{
 create or replace function app.local_now() returns timestamp
 language sql stable as $$ select now() at time zone 'Asia/Kuala_Lumpur' $$;
 
+-- Pakej sedang dijual? Minit tamat masih dikira: tamat 11.24 bermaksud harga bertukar tepat 11.25.
+create or replace function app.pkg_on(x jsonb, p_at timestamp default app.local_now()) returns boolean
+language sql stable as $$
+  select x->>'id' = 'biasa' or (
+    coalesce(x->>'status', '') <> 'BELUM_MULA'
+    and (coalesce(x->>'startDateTime', '') = '' or p_at >= (x->>'startDateTime')::timestamp)
+    and (coalesce(x->>'endDateTime', '') = '' or p_at < date_trunc('minute', (x->>'endDateTime')::timestamp) + interval '1 minute'))
+$$;
+
+create or replace function app.now_ms() returns bigint
+language sql stable as $$ select (extract(epoch from now()) * 1000)::bigint $$;
+
 create or replace function app.iso_now() returns text
 language sql stable as $$ select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') $$;
 
@@ -476,6 +488,7 @@ create or replace function public.app_public(p_config_rev bigint default 0) retu
 language sql stable security definer set search_path = app, pg_temp as $$
   select jsonb_build_object(
     'configRev', s.rev,
+    'now', app.now_ms(),
     'config', case when s.rev = p_config_rev then null else s.data end,
     'days', (select jsonb_object_agg(d, jsonb_build_object('pax', app.avail(d), 'chairs', app.chairs_left(d)))
       from (select to_char(g, 'YYYY-MM-DD') d from generate_series(timestamp '2027-02-08', timestamp '2027-03-09', interval '1 day') g) q))
@@ -514,11 +527,8 @@ begin
   -- Harga sentiasa daripada tetapan pelayan, bukan daripada telefon pelanggan
   select x into v_pkg from settings s, jsonb_array_elements(s.data->'packages') x
   where s.id = 1 and x->>'id' = coalesce(p->>'packageId', 'biasa')
-    and (x->>'id' = 'biasa' or (
-      coalesce(x->>'status', '') <> 'BELUM_MULA'
-      and (coalesce(x->>'startDateTime', '') = '' or app.local_now() >= (x->>'startDateTime')::timestamp)
-      and (coalesce(x->>'endDateTime', '') = '' or app.local_now() <= (x->>'endDateTime')::timestamp)));
-  if v_pkg is null then raise exception 'Pakej ini tidak lagi dijual. Sila muat semula laman dan pilih pakej lain.'; end if;
+    and app.pkg_on(x);
+  if v_pkg is null then raise exception 'Tempoh pakej ini telah tamat. Sila semak harga baharu pada borang dan hantar semula.'; end if;
   v_pa := (v_pkg->>'priceAdult')::numeric;
   v_pc := (v_pkg->>'priceChild')::numeric;
   v_total := v_a * v_pa + v_c * v_pc;
@@ -736,7 +746,7 @@ begin
     (select coalesce(max(rev), 0) from noti_reads where user_id = u.user_id),
     (select coalesce(max(rev), 0) from bookings), (select coalesce(max(rev), 0) from notifications), (select rev from settings where id = 1)) into v_rev;
   return jsonb_build_object(
-    'rev', v_rev, 'userId', u.user_id, 'role', u.role,
+    'rev', v_rev, 'now', app.now_ms(), 'userId', u.user_id, 'role', u.role,
     'bookings', (select coalesce(jsonb_agg(jsonb_build_object('rev', rev, 'data', data) order by created_at desc), '[]') from bookings where rev > p_since and not deleted),
     'deleted', (select coalesce(jsonb_agg(invoice_no), '[]') from bookings where rev > p_since and deleted),
     'settings', (select jsonb_build_object('rev', rev, 'data', data, 'seating', seating) from settings where id = 1 and rev > p_since),
@@ -839,6 +849,7 @@ begin
   perform pg_advisory_xact_lock(1448);
   select x into v_pkg from settings s, jsonb_array_elements(s.data->'packages') x where s.id = 1 and x->>'id' = p->>'packageId';
   if v_pkg is null then raise exception 'Pakej tidak ditemui. Sila muat semula halaman.'; end if;
+  if not app.pkg_on(v_pkg) then raise exception 'Tempoh pakej ini telah tamat. Sila pilih pakej lain.'; end if;
   v_pa := (v_pkg->>'priceAdult')::numeric;
   v_pc := (v_pkg->>'priceChild')::numeric;
   v_avail := app.avail(v_date);

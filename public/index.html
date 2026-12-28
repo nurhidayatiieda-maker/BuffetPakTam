@@ -1919,11 +1919,16 @@
     .inv-table td.num { white-space: nowrap; }
     .inv-table .inv-bil { width: 46px; }
     .inv-table .inv-bil, .inv-table td.inv-pax { text-align: center; }
-    .inv-end { margin-top: 16px; font-size: 12px; line-height: 1.6; }
+    .inv-end { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 16px; font-size: 12px; line-height: 1.6; }
+    .inv-pay { flex: 1 1 0; min-width: 0; }
+    /* Cop status bayaran */
+    .inv-cop { flex: none; max-width: 50%; margin: 10px 12px; padding: 2px; border: 2px solid currentColor; border-radius: 7px; transform: rotate(-7deg); opacity: 0.85; text-align: center; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .inv-cop span { display: block; padding: 5px 12px; border: 1px solid currentColor; border-radius: 4px; font-size: 15px; font-weight: 800; line-height: 1.15; letter-spacing: 0.08em; text-transform: uppercase; }
     .inv-pay { color: #57534e; }
     .inv-pay .badge, .inv-pay .proof-trigger { display: inline-block; }
     .inv-table tfoot td { padding: 12px; border-top: 1px solid #0f3524; border-bottom: 3px double #0f3524; font-size: 15px; font-weight: 700; color: #0f3524; font-variant-numeric: tabular-nums; }
     .inv-table tfoot .inv-pkg { font-size: 11px; font-weight: 400; color: #57534e; vertical-align: middle; }
+    .inv-pkg-sm { display: none; }
     .inv-note { margin: 16px 0 0; font-size: 12px; color: #57534e; }
     .inv-actions { justify-content: flex-end; margin-top: 22px; }
     .inv-foot { margin: 24px 0 0; padding-top: 12px; border-top: 1px solid #cfcabd; font-size: 11px; color: #57534e; }
@@ -2109,12 +2114,17 @@
 
     @media (max-width: 520px) {
       .invoice-box { padding: 18px 12px; }
-      .inv-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 0 14px; font-size: 11px; }
+      .inv-grid { grid-template-columns: minmax(0, 1fr) fit-content(58%); gap: 0 14px; font-size: 11px; }
+      .inv-grid > div:nth-child(even) { text-align: right; }
       .invoice-box h3 { font-size: 13px; }
       .inv-biz img { max-width: 104px; max-height: 80px; margin-bottom: 8px; }
-      .inv-grid dl > div { grid-template-columns: 54px minmax(0, 1fr); gap: 6px; }
+      .inv-grid dl > div { grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+      .inv-grid dt { text-align: left; }
       .inv-to:nth-child(3)::after { width: 14px; }
-      .inv-table .inv-bil, .inv-table th i { display: none; }
+      .inv-table .inv-bil, .inv-table .inv-pkg-wide, .inv-table th i { display: none; }
+      .inv-table .inv-pkg-sm { display: table-cell; }
+      .inv-cop { width: min-content; margin: 10px 6px; }
+      .inv-cop span { padding: 4px 8px; font-size: 12px; letter-spacing: 0.05em; }
       .inv-table th, .inv-table td { padding: 9px 8px; font-size: 12px; }
       .inv-table tfoot td { padding: 10px 8px; font-size: 13px; }
       .thanks { margin-top: 0; padding: 32px 18px 22px; }
@@ -2122,6 +2132,7 @@
       .thanks-actions .btn { flex: 1 1 100%; }
       .inv-actions .btn { flex: 1 1 100%; }
       .wa-float-btn span:last-child { display: none; }
+      #receipt-modal .modal { padding-top: 58px !important; }
     }
 
     @media print {
@@ -3782,6 +3793,7 @@
     try {
       const r = await rpc('app_public', { p_config_rev: DB.cfgRev });
       if (adminUserId) return;
+      syncClock(r.now);
       DB.days = r.days || {};
       DB.cfgRev = r.configRev;
       if (r.config) {
@@ -3876,6 +3888,7 @@
     const first = DB.rev === 0;
     const r = await rpc('app_load', { p_token: DB.token, p_since: full ? 0 : DB.rev });
     if (!DB.token) return;
+    syncClock(r.now);
     let changed = full;
     if (full) {
       bookings = [];
@@ -4304,20 +4317,25 @@
     return `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   }
 
+  // Waktu jualan pakej ikut waktu Malaysia dan jam pelayan, bukan jam telefon pelanggan
+  let clockSkew = 0;
+  function syncClock(serverMs) {
+    if (serverMs) clockSkew = serverMs - Date.now();
+  }
+  function nowMY() { // "2026-12-28T11:24"
+    return new Date(Date.now() + clockSkew + 8 * 3600000).toISOString().slice(0, 16);
+  }
+
+  // Minit tamat masih dikira dijual: tamat 11.24 bermaksud harga bertukar tepat 11.25
+  function isPackageEnded(p) {
+    return !!p.endDateTime && nowMY() > p.endDateTime.slice(0, 16);
+  }
+
   function isPackageCurrentlyActive(p) {
     if (!p) return false;
     if (p.id === 'biasa') return true;
-    if (p.status === 'BELUM_MULA') return false;
-    const now = new Date();
-    if (p.startDateTime) {
-      const s = new Date(p.startDateTime);
-      if (!isNaN(s.getTime()) && now < s) return false;
-    }
-    if (p.endDateTime) {
-      const e = new Date(p.endDateTime);
-      if (!isNaN(e.getTime()) && now > e) return false;
-    }
-    return true;
+    if (p.status === 'BELUM_MULA' || isPackageEnded(p)) return false;
+    return !p.startDateTime || nowMY() >= p.startDateTime.slice(0, 16);
   }
 
   function getBookedBabyChairsForDate(iso, excludeInvoice = null) {
@@ -4367,13 +4385,30 @@
   }
 
   // Harga bertukar sendiri apabila pakej bermula atau tamat, walaupun laman sudah lama terbuka
-  setInterval(() => {
+  function checkPackageTimes() {
     const key = (config.packages || []).filter(isPackageCurrentlyActive).map(p => p.id).join();
     if (key === pkgActiveKey) return;
+    const old = (config.packages || []).find(p => p.id === document.getElementById('b-package').value);
     renderPosterAndDetails();
     updateBookingSummary();
-    if (adminUserId) renderPackageStates();
-  }, 20000);
+    if (adminUserId) {
+      renderPackageStates();
+      if (!document.getElementById('edit-booking-modal').classList.contains('hidden')) {
+        fillEbPackages();
+        updateEbTotal();
+      }
+    }
+    if (!old || isPackageCurrentlyActive(old)) return;
+    const msg = `Pakej ${old.name} telah tamat. Harga kini mengikut Pakej ${getSelectedPackage().name}.`;
+    if (pendingBooking) { // tetingkap pengesahan masih memaparkan harga lama
+      pendingBooking = null;
+      closeConfirmModal();
+      showFormAlert(`${msg} Sila semak jumlah baharu dan hantar semula.`);
+      document.getElementById('booking-form-alert').scrollIntoView({ block: 'center' });
+    }
+    showTopNoti(msg, 'warn');
+  }
+  setInterval(checkPackageTimes, 1000);
 
   function copyOrShareWhatsApp(text, toastMsg, phoneDigits = '') {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -4446,20 +4481,15 @@
     copyOrShareWhatsApp(msg, 'Membuka WhatsApp bantuan kepada Pak Tam.', config.waNumber);
   }
 
-  function invoiceShareText(b) {
-    const link = getTraceLink(b.invoiceNo);
-    return buildInvoiceText(b) + (link ? `\nJejak Status: ${link}` : '');
-  }
-
   function shareInvoiceWhatsApp(invNo) {
     const b = findBooking(invNo);
-    if (b) copyOrShareWhatsApp(invoiceShareText(b), 'Membuka WhatsApp dengan salinan invois.', b.phone);
+    if (b) copyOrShareWhatsApp(buildInvoiceText(b), 'Membuka WhatsApp dengan salinan invois.', b.phone);
   }
 
   function sendBookingToPakTam(invNo) {
     const b = findBooking(invNo);
     if (!b) return;
-    const msg = `Assalamualaikum Pak Tam, saya ingin sahkan tempahan berikut:\n\n${invoiceShareText(b)}`;
+    const msg = `Assalamualaikum Pak Tam, saya ingin sahkan tempahan berikut:\n\n${buildInvoiceText(b)}`;
     copyOrShareWhatsApp(msg, 'Membuka WhatsApp. Tekan hantar untuk maklumkan Pak Tam.', config.waNumber);
   }
 
@@ -4781,12 +4811,14 @@
     const notes = [];
     if (activePkg.id !== 'biasa') {
       if (activePkg.period) notes.push(activePkg.period);
+      const end = activePkg.endDateTime || '';
+      if (end && end.slice(11, 16) !== '23:59') notes.push(`Tamat ${endLabel(end)}`);
       notes.push(`Harga biasa: dewasa ${formatRM(biasaPkg.priceAdult)}, kanak-kanak ${formatRM(biasaPkg.priceChild)}`);
     }
     const hhPkg = (config.packages || []).find(p => p.id === 'happy_hour');
     if (hhPkg && hhPkg.id !== activePkg.id && hhPkg.status !== 'BELUM_MULA' && hhPkg.startDateTime) {
-      const now = new Date(), start = new Date(hhPkg.startDateTime), end = hhPkg.endDateTime ? new Date(hhPkg.endDateTime) : null;
-      if (now >= new Date(start - 24 * 60 * 60 * 1000) && (!end || now <= end)) notes.push(`Pakej lain (${hhPkg.name}): ${hhPkg.period}`);
+      const now = new Date(), start = new Date(hhPkg.startDateTime);
+      if (now >= new Date(start - 24 * 60 * 60 * 1000) && !isPackageEnded(hhPkg)) notes.push(`Pakej lain (${hhPkg.name}): ${hhPkg.period}`);
     }
     document.getElementById('disp-hh-caption').innerHTML = notes.map(n => `<div>${escapeHtml(n)}</div>`).join('');
 
@@ -5107,6 +5139,15 @@
     if (!pendingBooking) return;
     const p = pendingBooking;
     pendingBooking = null; // elak klik dua kali
+    const pkgNow = (config.packages || []).find(x => x.id === p.packageId);
+    if (!isPackageCurrentlyActive(pkgNow) || pkgNow.priceAdult !== p.unitAdult || pkgNow.priceChild !== p.unitChild) {
+      closeConfirmModal();
+      renderPosterAndDetails();
+      updateBookingSummary();
+      showFormAlert('Harga pakej baru sahaja bertukar. Sila semak jumlah baharu dan hantar semula.');
+      document.getElementById('booking-form-alert').scrollIntoView({ block: 'center' });
+      return;
+    }
     if (p.totalPax > getEffectiveAvailablePax(p.date)) {
       closeConfirmModal();
       renderCalendar();
@@ -5475,12 +5516,11 @@
             ${facts([
               ['No. Invois', `<b class="inv-no">${inv}</b>`],
               ['Tarikh', escapeHtml(invDate)],
-              ['Tempahan', `<b class="tone-${statusTone(b.status)}">${escapeHtml(b.status)}</b>`],
-              ['Bayaran', `<b class="tone-${payTone(b.paymentStatus)}">${escapeHtml(payText(b))}</b>`]
+              ['Tempahan', `<b class="tone-${statusTone(b.status)}">${escapeHtml(b.status)}</b>`]
             ])}
           </div>
           <div class="inv-to">
-            <h4>Dibilkan kepada</h4>
+            <h4>Butiran tempahan</h4>
             <b>${escapeHtml(b.name)}</b>
             <span>${escapeHtml(b.phone)}</span>
             ${b.email ? `<span>${escapeHtml(b.email)}</span>` : ''}
@@ -5504,7 +5544,7 @@
             <tr><td class="inv-bil">${i + 1}</td><td>${label}</td><td class="num inv-pax">${formatNum(qty)}</td><td class="num">${unit > 0 ? formatRM(unit) : 'Percuma'}</td><td class="num">${formatRM(qty * unit)}</td></tr>`).join('')}
           </tbody>
           <tfoot>
-            <tr><td class="inv-bil"></td><td class="inv-pkg">Pakej ${escapeHtml(b.packageName || 'Biasa')}</td><td class="num inv-pax" aria-label="Jumlah pax">${formatNum(totalPax)}</td><td class="num">Jumlah</td><td class="num">${formatRM(b.totalAmount)}</td></tr>
+            <tr><td class="inv-pkg inv-pkg-wide" colspan="2">Pakej ${escapeHtml(b.packageName || 'Biasa')}</td><td class="inv-pkg inv-pkg-sm">Pakej ${escapeHtml(b.packageName || 'Biasa')}</td><td class="num inv-pax" aria-label="Jumlah pax">${formatNum(totalPax)}</td><td class="num">Jumlah</td><td class="num">${formatRM(b.totalAmount)}</td></tr>
           </tfoot>
         </table>
 
@@ -5516,6 +5556,7 @@
             ${isCash || b.foc ? '' : `<span>Rujukan: ${inv}</span>`}
             <div class="no-print">${hasProof ? renderPaymentProofHover(b) : ''}</div>
           </div>
+          <div class="inv-cop tone-${b.foc ? 'kiv' : payTone(b.paymentStatus)}" role="img" aria-label="Status bayaran: ${escapeHtml(payText(b))}"><span>${escapeHtml(payText(b))}</span></div>
         </div>
         ${notes ? `<p class="inv-note">Nota: ${escapeHtml(notes)}</p>` : ''}
 
@@ -6414,10 +6455,16 @@
     `;
   }
 
+  function fillEbPackages() {
+    const sel = document.getElementById('eb-package');
+    sel.innerHTML = (config.packages || []).filter(isPackageCurrentlyActive)
+      .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (Dewasa ${formatRM(p.priceAdult)})</option>`).join('');
+    sel.value = getOfferPackage().id;
+  }
+
   // Borang yang sama digunakan untuk menambah (b kosong) dan mengubah rekod
   function fillBookingModal(b) {
     const isNew = !b;
-    const offer = getOfferPackage();
     const v = b || { invoiceNo: '', name: '', phone: '', email: '', date: '', paxAdult: 1, paxChild: 0, paxInfant: 0, status: 'Disahkan', paymentStatus: 'Belum Bayar' };
     const set = (id, val) => { document.getElementById(id).value = val; };
     document.getElementById('edit-booking-title').textContent = isNew ? 'Tambah Rekod Tempahan' : `Ubah Tempahan (${b.invoiceNo})`;
@@ -6427,9 +6474,7 @@
     document.querySelector('#eb-status option[value="Batal"]').disabled = isNew;
     document.getElementById('eb-date').innerHTML = (isNew ? '<option value="">Pilih tarikh</option>' : '')
       + RAMADAN_DAYS.map(d => `<option value="${d.iso}">${dateOptionText(d)}</option>`).join('');
-    document.getElementById('eb-package').innerHTML = (config.packages || []).filter(isPackageCurrentlyActive)
-      .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (Dewasa ${formatRM(p.priceAdult)})</option>`).join('');
-    set('eb-package', offer.id);
+    fillEbPackages();
     set('eb-method', 'QR');
     set('eb-notes', '');
     set('eb-inv', v.invoiceNo);
@@ -7285,7 +7330,7 @@
             ${seatPageList.map(b => {
               return `
               <tr>
-                <td>
+                <td class="cell-name">
                   <button type="button" class="inv-link-btn" onclick="openReceiptModal('${escapeHtml(b.invoiceNo)}')">${escapeHtml(b.invoiceNo)}</button>${renderPaxChangedIcon(b.invoiceNo)}
                 </td>
                 <td class="cell-name">
@@ -7945,7 +7990,8 @@
           </div>
           <div class="field">
             <label for="pkg-end-${p.id}">Tamat Dijual (Automatik)</label>
-            <input type="datetime-local" id="pkg-end-${p.id}" value="${escapeHtml(p.endDateTime || '')}">
+            <input type="datetime-local" id="pkg-end-${p.id}" value="${escapeHtml(p.endDateTime || '')}" oninput="showPkgEnd('${p.id}')">
+            <small class="muted" id="pkg-endtxt-${p.id}"></small>
           </div>
         </div>`}
         <div class="form-grid form-grid-2">
@@ -7964,16 +8010,30 @@
     renderPackageStates();
   }
 
+  // Tulis semula masa tamat dengan "pagi" / "malam" supaya AM dan PM tidak tertukar
+  function showPkgEnd(id) {
+    const v = document.getElementById('pkg-end-' + id).value;
+    document.getElementById('pkg-endtxt-' + id).textContent = v
+      ? `Tamat ${endLabel(v)}. Selepas minit ini, harga pakej lain yang aktif atau Biasa digunakan.`
+      : 'Tiada masa tamat. Pakej dijual sehingga anda menutupnya.';
+  }
+
   // Keadaan sebenar mengikut status DAN tarikh jualan
   function renderPackageStates() {
     (config.packages || []).forEach(p => {
+      if (document.getElementById('pkg-end-' + p.id)) showPkgEnd(p.id);
       const el = document.getElementById('pkg-state-' + p.id);
       if (!el) return;
       const on = isPackageCurrentlyActive(p);
-      const ended = !on && p.status !== 'BELUM_MULA' && p.endDateTime && new Date() > new Date(p.endDateTime);
+      const ended = !on && p.status !== 'BELUM_MULA' && isPackageEnded(p);
       el.className = 'pkg-state tone-' + (on ? 'ok' : ended ? 'bad' : 'wait');
-      el.textContent = on ? (p.id === getOfferPackage().id ? 'Sedang dijual, dipaparkan pada poster' : 'Sedang dijual') : ended ? 'Tamat tempoh' : 'Belum dijual';
+      el.textContent = on ? (p.id === getOfferPackage().id ? 'Sedang dijual, dipaparkan pada poster' : 'Sedang dijual') : ended ? 'Tamat tempoh, ditutup' : 'Belum dijual';
     });
+  }
+
+  // "28 Dis 2026, 11.24 pagi"
+  function endLabel(v) {
+    return `${new Date(v).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' })}, ${formatHour(v.slice(11, 16))}`;
   }
 
   // Teks tempoh daripada tarikh jualan, contoh "27 Dis 2026 – 31 Jan 2027"
@@ -7998,7 +8058,7 @@
       });
       msg = `Pakej "${p.name}" kini dijual.`;
       if (p.id !== 'biasa') {
-        const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        const now = nowMY();
         const start = document.getElementById('pkg-start-' + p.id).value, end = document.getElementById('pkg-end-' + p.id).value;
         p.endDateTime = end;
         if (start > now) { // "Bermula" bermaksud sekarang
@@ -8008,7 +8068,7 @@
         } else {
           p.startDateTime = start;
         }
-        if (end && end <= now) {
+        if (end && end < now) {
           msg = `Pakej "${p.name}" belum boleh dijual kerana tarikh tamatnya sudah berlalu. Ubah tarikh tamat, kemudian simpan.`;
           type = 'warn';
         }
@@ -8022,6 +8082,7 @@
       if (id === 'pkg-start-' + p.id || (id === 'pkg-period-' + p.id && p.period !== oldAuto)) return;
       if (el) el.value = v;
     });
+    renderPackageStates();
     renderPosterAndDetails();
     updateBookingSummary();
     showTopNoti(msg, type);
