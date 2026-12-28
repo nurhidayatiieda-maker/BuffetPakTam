@@ -5208,7 +5208,7 @@
         <div class="thanks-actions">
           ${autoReceived() ? '' : `<button type="button" class="btn btn-wa" onclick="sendBookingToPakTam('${inv}')">Hantar kepada Pak Tam</button>`}
           <button type="button" class="btn ${autoReceived() ? 'btn-primary' : 'btn-secondary'}" onclick="openReceiptModal('${inv}')">Lihat Invois</button>
-          ${autoReceived() ? `<button type="button" class="btn btn-secondary" onclick="sendBookingToPakTam('${inv}')">Maklum PakTam</button>` : ''}
+          ${autoReceived() ? `<button type="button" class="btn btn-secondary" onclick="sendBookingToPakTam('${inv}')">Maklum Pak Tam</button>` : ''}
         </div>
         <p class="muted">Simpan No. Invois anda. Ia diperlukan untuk <strong>Semak Tempahan</strong>, memuat naik resit atau menambah pax.</p>
         <button type="button" class="back-link" onclick="switchCustTab('info')">&larr; Kembali ke laman utama</button>
@@ -5514,7 +5514,7 @@
         ${!inModal ? `
         <div class="no-print actions-row inv-actions">
           ${canUploadReceipt(b) ? `<button type="button" class="btn btn-gold" onclick="document.getElementById('receipt-box').scrollIntoView({ behavior: 'smooth', block: 'center' })">${b.paymentStatus === 'Belum Bayar' ? 'Muat Naik Resit' : 'Kemaskini Resit'}</button>` : ''}
-          <button type="button" class="btn ${autoReceived() ? 'btn-secondary' : 'btn-wa'}" onclick="sendBookingToPakTam('${inv}')">${autoReceived() ? 'Maklum PakTam' : 'Hantar kepada Pak Tam'}</button>
+          <button type="button" class="btn ${autoReceived() ? 'btn-secondary' : 'btn-wa'}" onclick="sendBookingToPakTam('${inv}')">${autoReceived() ? 'Maklum Pak Tam' : 'Hantar kepada Pak Tam'}</button>
           <button type="button" class="btn btn-secondary" onclick="shareInvoiceWhatsApp('${inv}')">Simpan ke WhatsApp Saya</button>
           <button type="button" class="btn btn-primary" onclick="openReceiptModal('${inv}')">Simpan PDF</button>
         </div>` : ''}
