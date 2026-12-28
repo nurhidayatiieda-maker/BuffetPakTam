@@ -1895,9 +1895,9 @@
     .inv-grid span, .inv-pay span { display: block; overflow-wrap: anywhere; }
     .invoice-box h3 { margin: 0 0 4px; font-size: 16px; line-height: 1.35; color: #0f3524; }
     .invoice-box h4 { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: #0f3524; }
-    .inv-biz { display: flex; gap: 14px; align-items: flex-start; color: #57534e; }
-    .inv-biz img { width: 60px; height: auto; flex: none; }
-    .inv-biz > div { max-width: 270px; }
+    .inv-biz { color: #57534e; }
+    .inv-biz img { display: block; width: auto; height: auto; max-width: 130px; max-height: 96px; margin-bottom: 10px; }
+    .inv-biz > div { max-width: 300px; }
     .inv-grid dl { margin: 0; }
     .inv-grid dl > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; }
     .inv-grid dt { color: #57534e; }
@@ -1914,12 +1914,10 @@
     .inv-table td.num { white-space: nowrap; }
     .inv-table small { display: block; font-size: 11px; color: #57534e; }
     .inv-table .inv-bil { width: 46px; }
-    .inv-end { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; margin-top: 16px; font-size: 12px; line-height: 1.6; }
+    .inv-end { margin-top: 16px; font-size: 12px; line-height: 1.6; }
     .inv-pay { color: #57534e; }
-    .inv-total { margin: 0; font-size: 13px; }
-    .inv-total > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; }
-    .inv-total dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .inv-total .grand { padding: 11px 12px; border-top: 1px solid #0f3524; border-bottom: 3px double #0f3524; font-size: 16px; font-weight: 700; color: #0f3524; }
+    .inv-pay .badge, .inv-pay .proof-trigger { display: inline-block; }
+    .inv-table tfoot td { padding: 12px; border-top: 1px solid #0f3524; border-bottom: 3px double #0f3524; font-size: 15px; font-weight: 700; color: #0f3524; font-variant-numeric: tabular-nums; }
     .inv-note { margin: 16px 0 0; font-size: 12px; color: #57534e; }
     .inv-actions { justify-content: flex-end; margin-top: 22px; }
     .inv-foot { margin: 24px 0 0; padding-top: 12px; border-top: 1px solid #cfcabd; font-size: 11px; color: #57534e; }
@@ -2105,14 +2103,12 @@
       .invoice-box { padding: 18px 12px; }
       .inv-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 0 14px; font-size: 11px; }
       .invoice-box h3 { font-size: 13px; }
-      .inv-biz { display: block; }
-      .inv-biz img { display: none; }
+      .inv-biz img { max-width: 104px; max-height: 80px; margin-bottom: 8px; }
       .inv-grid dl > div { grid-template-columns: 54px minmax(0, 1fr); gap: 6px; }
       .inv-to:nth-child(3)::after { width: 14px; }
       .inv-table .inv-bil, .inv-table th i { display: none; }
       .inv-table th, .inv-table td { padding: 9px 8px; font-size: 12px; }
-      .inv-end { grid-template-columns: 1fr; gap: 14px; }
-      .inv-total { order: -1; }
+      .inv-table tfoot td { padding: 10px 8px; font-size: 13px; }
       .thanks { margin-top: 0; padding: 32px 18px 22px; }
       .thanks h2 { font-size: 27px; }
       .thanks-actions .btn { flex: 1 1 100%; }
@@ -5212,7 +5208,7 @@
         <div class="thanks-actions">
           ${autoReceived() ? '' : `<button type="button" class="btn btn-wa" onclick="sendBookingToPakTam('${inv}')">Hantar kepada Pak Tam</button>`}
           <button type="button" class="btn ${autoReceived() ? 'btn-primary' : 'btn-secondary'}" onclick="openReceiptModal('${inv}')">Lihat Invois</button>
-          ${autoReceived() ? `<button type="button" class="btn btn-secondary" onclick="sendBookingToPakTam('${inv}')">WhatsApp Pak Tam</button>` : ''}
+          ${autoReceived() ? `<button type="button" class="btn btn-secondary" onclick="sendBookingToPakTam('${inv}')">Maklum PakTam</button>` : ''}
         </div>
         <p class="muted">Simpan No. Invois anda. Ia diperlukan untuk <strong>Semak Tempahan</strong>, memuat naik resit atau menambah pax.</p>
         <button type="button" class="back-link" onclick="switchCustTab('info')">&larr; Kembali ke laman utama</button>
@@ -5485,7 +5481,6 @@
             <h4>Tarikh berbuka</h4>
             ${facts([
               ['Tarikh', `<b>${d ? escapeHtml(d.fullDayLabel) : escapeHtml(b.date)}</b>`],
-              ['Hijrah', d ? `${d.ramadanDay} Ramadan 1448H` : ''],
               ['Meja', confirmedSeatingDates[b.date] ? escapeHtml(b.tableNo || '') : ''],
               ['Kerusi bayi', b.babyChairs > 0 ? b.babyChairs : '']
             ])}
@@ -5500,6 +5495,9 @@
             ${items.map(([label, qty, unit], i) => `
             <tr><td class="inv-bil">${i + 1}</td><td>Bufet Ramadan, ${label}${b.packageName ? `<small>Pakej ${escapeHtml(b.packageName)}</small>` : ''}</td><td class="num">${formatNum(qty)}</td><td class="num">${unit > 0 ? formatRM(unit) : 'Percuma'}</td><td class="num">${formatRM(qty * unit)}</td></tr>`).join('')}
           </tbody>
+          <tfoot>
+            <tr><td class="inv-bil"></td><td></td><td class="num" aria-label="Jumlah pax">${formatNum(totalPax)}</td><td class="num">Jumlah</td><td class="num">${formatRM(b.totalAmount)}</td></tr>
+          </tfoot>
         </table>
 
         <div class="inv-end">
@@ -5510,17 +5508,13 @@
             ${isCash || b.foc ? '' : `<span>Rujukan: ${inv}</span>`}
             <div class="no-print">${hasProof ? renderPaymentProofHover(b) : ''}</div>
           </div>
-          <dl class="inv-total">
-            <div><dt>Jumlah pax</dt><dd>${formatNum(totalPax)}</dd></div>
-            <div class="grand"><dt>Jumlah bayaran</dt><dd>${formatRM(b.totalAmount)}</dd></div>
-          </dl>
         </div>
         ${notes ? `<p class="inv-note">Nota: ${escapeHtml(notes)}</p>` : ''}
 
         ${!inModal ? `
         <div class="no-print actions-row inv-actions">
           ${canUploadReceipt(b) ? `<button type="button" class="btn btn-gold" onclick="document.getElementById('receipt-box').scrollIntoView({ behavior: 'smooth', block: 'center' })">${b.paymentStatus === 'Belum Bayar' ? 'Muat Naik Resit' : 'Kemaskini Resit'}</button>` : ''}
-          <button type="button" class="btn ${autoReceived() ? 'btn-secondary' : 'btn-wa'}" onclick="sendBookingToPakTam('${inv}')">${autoReceived() ? 'WhatsApp Pak Tam' : 'Hantar kepada Pak Tam'}</button>
+          <button type="button" class="btn ${autoReceived() ? 'btn-secondary' : 'btn-wa'}" onclick="sendBookingToPakTam('${inv}')">${autoReceived() ? 'Maklum PakTam' : 'Hantar kepada Pak Tam'}</button>
           <button type="button" class="btn btn-secondary" onclick="shareInvoiceWhatsApp('${inv}')">Simpan ke WhatsApp Saya</button>
           <button type="button" class="btn btn-primary" onclick="openReceiptModal('${inv}')">Simpan PDF</button>
         </div>` : ''}
