@@ -781,6 +781,11 @@
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: #fafaf9; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
+    th, th.num { text-align: center; }
+    /* Isi di tengah seperti tajuk. Nama pelanggan kekal rapat kiri supaya mudah dibaca. */
+    .list-table td:not(.cell-lead):not(.cell-name) { text-align: center; }
+    .list-table .status-stack { margin-left: auto; margin-right: auto; }
+    .list-table .actions-compact, .list-table .row-actions { justify-content: center; }
 
     /* Alerts & Empty States */
     .alert {
@@ -1912,12 +1917,13 @@
     .inv-table td { padding: 10px 12px; border-bottom: 1px solid #e4dfd3; }
     .inv-table tr:hover td { background: none; }
     .inv-table td.num { white-space: nowrap; }
-    .inv-table small { display: block; font-size: 11px; color: #57534e; }
     .inv-table .inv-bil { width: 46px; }
+    .inv-table .inv-bil, .inv-table td.inv-pax { text-align: center; }
     .inv-end { margin-top: 16px; font-size: 12px; line-height: 1.6; }
     .inv-pay { color: #57534e; }
     .inv-pay .badge, .inv-pay .proof-trigger { display: inline-block; }
     .inv-table tfoot td { padding: 12px; border-top: 1px solid #0f3524; border-bottom: 3px double #0f3524; font-size: 15px; font-weight: 700; color: #0f3524; font-variant-numeric: tabular-nums; }
+    .inv-table tfoot .inv-pkg { font-size: 11px; font-weight: 400; color: #57534e; vertical-align: middle; }
     .inv-note { margin: 16px 0 0; font-size: 12px; color: #57534e; }
     .inv-actions { justify-content: flex-end; margin-top: 22px; }
     .inv-foot { margin: 24px 0 0; padding-top: 12px; border-top: 1px solid #cfcabd; font-size: 11px; color: #57534e; }
@@ -2004,7 +2010,7 @@
     .foc-btn[aria-pressed="true"] { background: #6b21a8; color: #fff; }
     .foc-btn[aria-pressed="true"]::before { content: '\2713\00a0'; }
     .foc-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-    .dev-credit { margin-top: 18px; font-size: 10px; text-align: center; letter-spacing: 0.04em; opacity: 0.3; }
+    .dev-credit { margin-top: 4px; font-size: 10px; text-align: right; letter-spacing: 0.04em; opacity: 0.3; }
     .pay-ok { background: var(--ok-soft); color: #166534; }
     .pay-wait { background: var(--warn-soft); color: #8a5a00; }
     .pay-bad { background: var(--danger-soft); color: #b91c1c; }
@@ -2075,6 +2081,8 @@
       .stack-sm .st-select, .stack-sm .pay-btn { width: 100%; padding: 10px 8px; }
       #admin-dashboard .table-wrap .stack-sm .cell-status { grid-column: 1 / -1; }
       .status-stack { width: 100%; max-width: 360px; margin-top: 4px; }
+      .list-table .status-stack { margin-left: 0; }
+      .list-table .row-actions { justify-content: flex-end; }
       .icon-btn { width: 42px; height: 42px; }
     }
 
@@ -2084,7 +2092,7 @@
       #admin-dashboard .table-wrap .stack-sm .cell-lead { grid-column: 1 / -1; }
       #admin-dashboard .table-wrap .stack-sm .cell-actions { order: 3; grid-column: 1 / -1; }
       #admin-dashboard .table-wrap .stack-sm .cell-actions:empty { display: none; }
-      .stack-sm .row-actions { justify-content: flex-start; }
+      .list-table .row-actions, .stack-sm .row-actions { justify-content: flex-start; }
       .stack-sm .icon-btn { width: 44px; height: 44px; }
       .stat { flex-basis: 45%; padding: 13px 14px; }
       .stat strong { font-size: 19px; }
@@ -3025,9 +3033,9 @@
     <div style="text-align:right;">
       <div id="ftr-company-phone"></div>
       <div style="opacity:0.75;margin-top:4px;">&copy; 2027 Hak Cipta Terpelihara &bull; Sistem Tempahan Bufet Ramadan</div>
+      <div class="dev-credit">Nuraft.co</div>
     </div>
   </div>
-  <div class="dev-credit">Nuraft.co</div>
 </footer>
 
 <!-- QUICK WHATSAPP PAK TAM (BOTTOM RIGHT) -->
@@ -5493,10 +5501,10 @@
           </thead>
           <tbody>
             ${items.map(([label, qty, unit], i) => `
-            <tr><td class="inv-bil">${i + 1}</td><td>Bufet Ramadan, ${label}${b.packageName ? `<small>Pakej ${escapeHtml(b.packageName)}</small>` : ''}</td><td class="num">${formatNum(qty)}</td><td class="num">${unit > 0 ? formatRM(unit) : 'Percuma'}</td><td class="num">${formatRM(qty * unit)}</td></tr>`).join('')}
+            <tr><td class="inv-bil">${i + 1}</td><td>${label}</td><td class="num inv-pax">${formatNum(qty)}</td><td class="num">${unit > 0 ? formatRM(unit) : 'Percuma'}</td><td class="num">${formatRM(qty * unit)}</td></tr>`).join('')}
           </tbody>
           <tfoot>
-            <tr><td class="inv-bil"></td><td></td><td class="num" aria-label="Jumlah pax">${formatNum(totalPax)}</td><td class="num">Jumlah</td><td class="num">${formatRM(b.totalAmount)}</td></tr>
+            <tr><td class="inv-bil"></td><td class="inv-pkg">Pakej ${escapeHtml(b.packageName || 'Biasa')}</td><td class="num inv-pax" aria-label="Jumlah pax">${formatNum(totalPax)}</td><td class="num">Jumlah</td><td class="num">${formatRM(b.totalAmount)}</td></tr>
           </tfoot>
         </table>
 
@@ -6380,7 +6388,7 @@
 
     wrap.innerHTML = `
       <div class="table-wrap">
-        <table class="stack-sm">
+        <table class="list-table stack-sm">
           <thead>
             <tr><th>Pelanggan</th><th>Tarikh</th><th class="cell-pax">Pax</th><th>Meja</th><th class="num">Jumlah</th><th>Status</th><th></th></tr>
           </thead>
@@ -6794,7 +6802,7 @@
 
     wrap.innerHTML = `
       <div class="table-wrap">
-        <table class="stack-sm">
+        <table class="list-table stack-sm">
           <thead>
             <tr><th>Pelanggan</th><th>Hadir</th><th class="cell-pax">Pax</th><th>Meja</th><th>Status</th><th>Bayaran</th><th class="no-print"></th></tr>
           </thead>
@@ -7262,7 +7270,7 @@
 
     summaryEl.innerHTML = `
       <div class="table-wrap">
-        <table>
+        <table class="list-table">
           <thead>
             <tr>
               <th>No. Invois</th>
@@ -7280,7 +7288,7 @@
                 <td>
                   <button type="button" class="inv-link-btn" onclick="openReceiptModal('${escapeHtml(b.invoiceNo)}')">${escapeHtml(b.invoiceNo)}</button>${renderPaxChangedIcon(b.invoiceNo)}
                 </td>
-                <td>
+                <td class="cell-name">
                   ${escapeHtml(b.name)}
                   ${b.notes && b.notes.trim() ? `
                     <span class="proof-hover-wrap" style="margin-left:4px;">
